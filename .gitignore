@@ -1,0 +1,46 @@
+# Built application files
+*.apk
+*.aar
+*.ap_
+*.aab
+*.dex
+*.class
+
+# Gradle / build output
+*.iml
+.gradle
+/build
+/captures
+bin/
+gen/
+out/
+release/
+
+# Local configuration file (SDK path, secrets) — NEVER commit
+local.properties
+# ...but DO commit the template
+!local.properties.example
+
+# IntelliJ / Android Studio
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+
+# Keystore / signing / secrets — NEVER commit
+*.jks
+*.keystore
+secrets.properties
+
+# NDK
+.externalNativeBuild
+.cxx
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

@@ -1,0 +1,13 @@
+# Copy this file to `local.properties` and fill in real values.
+# `local.properties` is git-ignored and must NEVER be committed.
+#
+# The app builds and runs with the MOCK repository even if DRONE_DJI_API_KEY is blank.
+# A real DJI API key is only required for the DjiDroneRepository (real hardware / aircraft simulator).
+
+# Path to your Android SDK (Android Studio sets this automatically).
+sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
+
+# DJI Mobile SDK app key. Obtain from https://developer.dji.com/ (see docs/SETUP.md).
+# Leave empty to run in mock-only mode.
+DRONE_DJI_API_KEY=
+
