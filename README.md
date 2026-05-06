@@ -59,6 +59,7 @@ TBD — added in Step 15.
 | Feature | Mock | Hardware verified |
 |---|---|---|
 | Compose skeleton | ✅ | n/a |
+| DJI SDK wired (build only) | ✅ | n/a |
 | Telemetry dashboard | TBD | TBD |
 | Registration | TBD | TBD |
 | Takeoff / land | TBD | TBD |

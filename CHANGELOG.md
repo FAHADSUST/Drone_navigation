@@ -5,6 +5,17 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step 02 — DJI SDK dependencies wired in
+- Added MSDK V5 `5.15.0` artifacts (`aircraft` impl, `aircraft-provided` compileOnly, `networkImp`
+  runtimeOnly) — version and coordinates verified against Maven Central and the official sample.
+- Manifest: DJI permissions (network, location, bluetooth, wake lock), USB host/accessory features,
+  and the `com.dji.sdk.API_KEY` meta-data fed by the git-ignored `local.properties`
+  (`${DJI_API_KEY}` placeholder + `BuildConfig.DJI_API_KEY`).
+- `packaging` block with the SDK's required `doNotStrip`/`pickFirst` native libs and
+  `useLegacyPackaging = true` (AGP 9 replacement for `extractNativeLibs`).
+- **No SDK code is called** — this step only proves the build survives the SDK. App launches unchanged.
+- **Concept introduced:** the DJI app key and the three-artifact SDK layout; secrets stay out of git.
+
 ## Step 01 — Gradle + Compose skeleton
 - Converted the Android Studio View-based scaffold to Jetpack Compose + Material 3.
 - Version catalog (`libs.versions.toml`): Kotlin 2.2.20, Compose BOM 2025.09.01, Activity/Lifecycle Compose.

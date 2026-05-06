@@ -8,6 +8,8 @@ espressoCore = "3.7.0"
 lifecycle = "2.9.4"
 activityCompose = "1.11.0"
 composeBom = "2025.09.01"
+# DJI Mobile SDK V5 — verified against Maven Central (com.dji), latest release 5.15.0 (2025-06-10).
+djiMsdk = "5.15.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -25,6 +27,14 @@ androidx-material3 = { group = "androidx.compose.material3", name = "material3" 
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
+
+# DJI MSDK V5. Three artifacts, per the official sample & docs:
+#  - aircraft:          main SDK implementation
+#  - aircraft-provided: compile-time only stubs (provided by the aircraft at runtime)
+#  - networkImp:        runtime-only network layer (required for registration/network features)
+dji-aircraft = { group = "com.dji", name = "dji-sdk-v5-aircraft", version.ref = "djiMsdk" }
+dji-aircraft-provided = { group = "com.dji", name = "dji-sdk-v5-aircraft-provided", version.ref = "djiMsdk" }
+dji-network-imp = { group = "com.dji", name = "dji-sdk-v5-networkImp", version.ref = "djiMsdk" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

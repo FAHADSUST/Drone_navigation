@@ -10,13 +10,46 @@ specific SDK version, with a link to the official sample or docs.
 - Official sample: https://github.com/dji-sdk/Mobile-SDK-Android-V5
 - Official docs: https://developer.dji.com/doc/mobile-sdk-tutorial/en/
 
-**MSDK version verified against:** TBD (pinned in Step 02).
+**MSDK version verified against:** **5.15.0** (latest on Maven Central, published 2025-06-10),
+confirmed via the Maven Central API and the official sample on `master`.
 
 ---
 
 ## Dependencies / artifacts
 
-TBD (Step 02): `dji-sdk-v5-aircraft`, `-aircraft-provided`, `-networkImp`, versions, packaging options.
+Verified present on Maven Central under group `com.dji` at `5.15.0`
+(`dji-sdk-v5-aircraft`, `-aircraft-provided`, `-networkImp`). Wiring matches the official sample
+(`SampleCode-V5/android-sdk-v5-sample/build.gradle`):
+
+```kotlin
+implementation(libs.dji.aircraft)          // com.dji:dji-sdk-v5-aircraft         — main SDK
+compileOnly(libs.dji.aircraft.provided)    // com.dji:dji-sdk-v5-aircraft-provided — compile-time stubs
+runtimeOnly(libs.dji.network.imp)          // com.dji:dji-sdk-v5-networkImp        — network layer
+```
+
+- `aircraft-provided` is `compileOnly`: it supplies compile-time class stubs that the *aircraft*
+  provides at runtime, so shipping both would duplicate classes.
+- `networkImp` is `runtimeOnly`: the network implementation is only needed at runtime (registration
+  and network features); it exposes no compile-time API we call directly.
+
+**Packaging** (verified from the sample): keep DJI native `.so` files unstripped
+(`jniLibs.keepDebugSymbols`), `pickFirst` `libc++_shared.so`, and use legacy (extracted) JNI packaging
+(`useLegacyPackaging = true`, the AGP 9 replacement for `android:extractNativeLibs="true"`).
+
+**Manifest app key** (verified from the sample manifest):
+
+```xml
+<meta-data android:name="com.dji.sdk.API_KEY" android:value="${DJI_API_KEY}" />
+```
+
+The name `com.dji.sdk.API_KEY` is fixed by the SDK; the value is injected from the git-ignored
+`local.properties` and is empty in mock mode.
+
+**Build config verified from the sample:** `minSdk 24` (`ANDROID_MIN_SDK_VERSION=24`),
+`abiFilters 'arm64-v8a'`.
+
+> No SDK *classes/methods* are called yet — Step 02 only proves the build survives the SDK. The
+> registration/Keys/VirtualStick APIs are recorded in later steps as they are implemented.
 
 ## Registration lifecycle
 
@@ -45,5 +78,10 @@ TBD (Step 09).
 
 | API | SDK version | Verified against (link) | Used in |
 |---|---|---|---|
-| TBD | TBD | TBD | TBD |
+| Artifacts `com.dji:dji-sdk-v5-aircraft` / `-aircraft-provided` / `-networkImp` | 5.15.0 | Maven Central `search.maven.org` (group `com.dji`) + sample `build.gradle` | Step 02 (deps only) |
+| Manifest meta-data `com.dji.sdk.API_KEY` | 5.15.0 | Sample `android-sdk-v5-sample/src/main/AndroidManifest.xml` | Step 02 |
+| `packagingOptions` doNotStrip / pickFirst native libs | 5.15.0 | Sample `android-sdk-v5-sample/build.gradle` | Step 02 |
+| `minSdk 24`, `abiFilters arm64-v8a` | 5.15.0 | Sample `android-sdk-v5-as/gradle.properties` | Step 01–02 |
+
+Source repo (branch `master`): https://github.com/dji-sdk/Mobile-SDK-Android-V5
 

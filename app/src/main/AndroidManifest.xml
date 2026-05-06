@@ -2,6 +2,34 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- ============================================================================
+         Permissions required by DJI MSDK V5. Each is justified in docs/SETUP.md.
+         Network/telemetry: INTERNET + network/wifi state (SDK registration talks to DJI servers
+         and the aircraft link runs over Wi-Fi/USB). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+
+    <!-- Location: the aircraft reports GPS and the app shows/geofences position; also required for
+         Wi-Fi/Bluetooth scanning of the remote controller link on older Android versions. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <!-- Bluetooth: some remote controllers connect over BT. Legacy perms capped at API 30; the
+         runtime perms (CONNECT/SCAN) apply from API 31+. -->
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+
+    <!-- Keep the CPU awake during a flight session so telemetry/streaming is not suspended. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- USB: the remote controller connects to the phone via USB (host + accessory). -->
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+    <uses-feature android:name="android.hardware.usb.accessory" android:required="false" />
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -11,6 +39,12 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Drone_nav">
+
+        <!-- DJI MSDK V5 app-key. Name is fixed by the SDK; value comes from the git-ignored
+             local.properties via the ${DJI_API_KEY} manifest placeholder (empty in mock mode). -->
+        <meta-data
+            android:name="com.dji.sdk.API_KEY"
+            android:value="${DJI_API_KEY}" />
 
         <activity
             android:name=".MainActivity"

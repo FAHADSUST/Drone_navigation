@@ -1,10 +1,19 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
     // AGP 9 provides built-in Kotlin support; only the Compose compiler plugin is applied here.
     alias(libs.plugins.kotlin.compose)
 }
+
+// Read secrets from local.properties (git-ignored). The DJI app key is NEVER committed.
+// Absent key -> empty string, so the app still builds and runs in mock mode.
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val djiApiKey: String = localProperties.getProperty("DRONE_DJI_API_KEY").orEmpty()
 
 android {
     namespace = "com.studio71.drone_nav"
@@ -29,6 +38,12 @@ android {
         // The DJI SDK pushes the app past the 64K method limit; multidex is required.
         // (Handled natively for minSdk >= 21, so no androidx.multidex dependency is needed.)
         multiDexEnabled = true
+
+        // DJI app key -> manifest placeholder `${API_KEY}` (see AndroidManifest meta-data
+        // `com.dji.sdk.API_KEY`, the name required by MSDK V5). Empty is valid = mock-only mode.
+        manifestPlaceholders["DJI_API_KEY"] = djiApiKey
+        // Also surfaced to code so the registrar (Step 06) can detect the "no key" case.
+        buildConfigField("String", "DJI_API_KEY", "\"$djiApiKey\"")
     }
 
     buildTypes {
@@ -55,6 +70,50 @@ android {
         compose = true
         buildConfig = true
     }
+
+    // Packaging rules required by MSDK V5 native libraries, verified against the official sample
+    // (SampleCode-V5/android-sdk-v5-sample/build.gradle). AGP's Kotlin DSL `packaging` replaces the
+    // Groovy `packagingOptions`: doNotStrip -> jniLibs.keepDebugSymbols, pickFirst -> jniLibs.pickFirsts.
+    packaging {
+        jniLibs {
+            // DJI native libs are loaded from the extracted lib dir at runtime, so keep them
+            // uncompressed/extracted. AGP 9 requires this in the build script (not the manifest's
+            // android:extractNativeLibs).
+            useLegacyPackaging = true
+            // Multiple DJI libs bundle libc++_shared.so; keep the first to avoid a merge conflict.
+            pickFirsts += "lib/arm64-v8a/libc++_shared.so"
+            // These native libs must not be stripped or the SDK fails to load them at runtime.
+            keepDebugSymbols += listOf(
+                "**/libconstants.so",
+                "**/libdji_innertools.so",
+                "**/libdjibase.so",
+                "**/libDJICSDKCommon.so",
+                "**/libDJIFlySafeCore-CSDK.so",
+                "**/libdjifs_jni-CSDK.so",
+                "**/libDJIRegister.so",
+                "**/libdjisdk_jni.so",
+                "**/libDJIUpgradeCore.so",
+                "**/libDJIUpgradeJNI.so",
+                "**/libDJIWaypointV2Core-CSDK.so",
+                "**/libdjiwpv2-CSDK.so",
+                "**/libFlightRecordEngine.so",
+                "**/libvideo-framing.so",
+                "**/libwaes.so",
+                "**/libagora-rtsa-sdk.so",
+                "**/libc++.so",
+                "**/libc++_shared.so",
+                "**/libmrtc_28181.so",
+                "**/libmrtc_agora.so",
+                "**/libmrtc_core.so",
+                "**/libmrtc_core_jni.so",
+                "**/libmrtc_data.so",
+                "**/libmrtc_log.so",
+                "**/libmrtc_onvif.so",
+                "**/libmrtc_rtmp.so",
+                "**/libmrtc_rtsp.so",
+            )
+        }
+    }
 }
 
 dependencies {
@@ -70,6 +129,13 @@ dependencies {
     implementation(libs.androidx.material3)
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
+
+    // DJI MSDK V5. No SDK code is called yet (Step 02 only proves the build survives the SDK);
+    // real usage begins in Step 06. Wiring matches the official sample:
+    //   implementation aircraft, compileOnly aircraft-provided, runtimeOnly networkImp.
+    implementation(libs.dji.aircraft)
+    compileOnly(libs.dji.aircraft.provided)
+    runtimeOnly(libs.dji.network.imp)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

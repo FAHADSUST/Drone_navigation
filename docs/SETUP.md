@@ -22,7 +22,12 @@ The app builds and runs entirely on the mock repository; `DRONE_DJI_API_KEY` may
 ## 3. Getting a DJI API key
 
 1. Create a DJI developer account at https://developer.dji.com/
-2. TBD — register an app, obtain the app key.
+2. In the developer center, create a **Mobile SDK** app. Set the **package name** to
+   `com.studio71.drone_nav` (must match `applicationId`).
+3. Copy the generated **App Key** into `DRONE_DJI_API_KEY` in `local.properties`.
+
+The key is injected into the manifest at build time via the `${DJI_API_KEY}` placeholder on the
+`com.dji.sdk.API_KEY` meta-data, and mirrored to `BuildConfig.DJI_API_KEY`.
 
 ## 4. `local.properties`
 
@@ -42,7 +47,25 @@ Copy `local.properties.example` to `local.properties` and set:
 
 ## 6. Android permissions
 
-Every permission and why it is needed. TBD (Step 02).
+Declared in `app/src/main/AndroidManifest.xml`. Why each is needed:
+
+| Permission | Why |
+|---|---|
+| `INTERNET` | SDK registration contacts DJI servers; the aircraft video/telemetry link uses IP. |
+| `ACCESS_NETWORK_STATE` | SDK checks connectivity before registration/network calls. |
+| `ACCESS_WIFI_STATE` / `CHANGE_WIFI_STATE` | Some aircraft/RC links run over Wi-Fi; SDK inspects/configures it. |
+| `ACCESS_COARSE_LOCATION` / `ACCESS_FINE_LOCATION` | Aircraft reports GPS; app shows position and geofences it. Also required for Wi-Fi/BT scanning of the RC link on older Android. |
+| `BLUETOOTH` / `BLUETOOTH_ADMIN` (maxSdk 30) | Legacy Bluetooth for RCs that connect over BT (API ≤ 30). |
+| `BLUETOOTH_CONNECT` / `BLUETOOTH_SCAN` | Runtime Bluetooth permissions for API 31+. |
+| `WAKE_LOCK` | Keep the CPU awake during a flight session so telemetry/streaming isn't suspended. |
+
+USB features (`android.hardware.usb.host`, `usb.accessory`, both `required="false"`) let the remote
+controller connect over USB while keeping the app installable on devices without USB host support.
+
+> Core network/location permissions are also declared by the SDK's own manifest and merged in; we
+> declare the ones the app itself relies on so runtime-permission requests (Step 06+) are explicit.
+> Storage/audio permissions from the DJI *sample* are intentionally omitted — this prototype does not
+> record media.
 
 ## 7. Enabling the on-aircraft simulator
 
