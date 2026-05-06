@@ -6,11 +6,18 @@ How to build and run Drone Nav in **mock mode** (no hardware) and **DJI mode** (
 
 ## 1. Prerequisites
 
-TBD — Android Studio version, JDK, etc. (Step 01)
+- **JDK 17** (required to run AGP 9 / Gradle 9.3.1).
+- **Android Studio** with an Android SDK exposing **platform 37** (installed automatically on first build).
+- Toolchain: Kotlin 2.2.20, AGP 9.1.1, Gradle 9.3.1, Compose BOM 2025.09.01.
 
 ## 2. Mock mode (no hardware, no API key)
 
-TBD — the app builds and runs entirely on the mock repository. (Step 01 / Step 04)
+```bash
+cp local.properties.example local.properties   # set sdk.dir
+./gradlew :app:assembleDebug
+```
+
+The app builds and runs entirely on the mock repository; `DRONE_DJI_API_KEY` may be left blank.
 
 ## 3. Getting a DJI API key
 
@@ -30,7 +37,8 @@ Copy `local.properties.example` to `local.properties` and set:
 
 - MSDK V5 requires an **arm64-v8a physical device** — it does **not** run on the emulator.
 - A physically connected DJI aircraft + remote controller is required even to use the simulator.
-- `minSdk`: TBD (verify against MSDK V5). (Step 01)
+- `minSdk`: currently **24** (a common MSDK V5 floor). The exact requirement is verified against the
+  SDK in Step 02 and this value updated if needed.
 
 ## 6. Android permissions
 

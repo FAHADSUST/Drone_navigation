@@ -42,5 +42,12 @@ TBD — coroutines/Flow, dispatcher choices, telemetry cadence, virtual-stick ca
 
 ## Module / package map
 
-TBD — filled as packages are created.
+Single Gradle module (`:app`) for now; packages mirror the target layers under
+`com.studio71.drone_nav`:
+
+- `MainActivity` — Compose entry point.
+- `ui/` — Compose screens (`HelloScreen`) and `ui/theme/` (Material 3 theme). ViewModels added from Step 05.
+- `domain/`, `data/dji/`, `data/mock/`, `di/` — created in Steps 03–07.
+
+TBD — expanded as packages are created.
 

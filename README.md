@@ -30,7 +30,17 @@ settings screen.
 
 ## Quick start (mock mode — no hardware needed)
 
-TBD — filled in Step 01.
+```bash
+git clone <this-repo>
+cp local.properties.example local.properties   # set sdk.dir; DRONE_DJI_API_KEY can stay blank
+./gradlew :app:assembleDebug                    # or open in Android Studio and Run
+```
+
+The app launches to a Compose screen and (from Step 05) shows live mock telemetry. No DJI API key or
+aircraft is required for mock mode.
+
+**Toolchain:** Kotlin 2.2.20, AGP 9.1.1, Gradle 9.3.1, Compose BOM 2025.09.01, `compileSdk`/`targetSdk` 37,
+`minSdk` 24 (JDK 17 to run Gradle).
 
 ## Hardware / DJI mode
 
@@ -48,6 +58,7 @@ TBD — added in Step 15.
 
 | Feature | Mock | Hardware verified |
 |---|---|---|
+| Compose skeleton | ✅ | n/a |
 | Telemetry dashboard | TBD | TBD |
 | Registration | TBD | TBD |
 | Takeoff / land | TBD | TBD |
