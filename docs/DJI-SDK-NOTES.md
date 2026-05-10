@@ -55,10 +55,21 @@ The name `com.dji.sdk.API_KEY` is fixed by the SDK; the value is injected from t
 
 TBD (Step 06): `SDKManager.init(...)`, registration + product-connection callbacks.
 
+**Verified import paths** (confirmed present in `dji-sdk-v5-aircraft-provided-5.15.0.jar`; a throwaway
+`import dji.v5.*` file compiled cleanly against the `compileOnly` classpath, then was removed to keep
+Step 02 deps-only):
+
+- `dji.v5.manager.SDKManager` — entry point (`init`, registration).
+- `dji.v5.manager.interfaces.SDKManagerCallback` — registration/product-connection callbacks.
+- `dji.v5.common.register.DJISDKInitEvent` — init lifecycle event.
+- `dji.v5.common.register.PackageProductCategory` — connected product category.
+
 ## Keys API (telemetry)
 
 TBD (Step 08): "drone state is exposed as observable keys" — `KeyManager`, the specific keys used for
 location, altitude, velocity, attitude, satellite count, connection.
+
+**Verified import paths:** `dji.v5.manager.KeyManager`, `dji.v5.manager.interfaces.IKeyManager`.
 
 ## Action commands (takeoff / land)
 
@@ -67,6 +78,10 @@ TBD (Step 10).
 ## Virtual stick
 
 TBD (Step 11): control modes (velocity vs angle, angular-velocity vs angle, velocity vs position).
+
+**Verified import paths:** `dji.v5.manager.aircraft.virtualstick.VirtualStickManager` (+
+`IVirtualStickManager`, `Stick`, `VirtualStickState`),
+`dji.sdk.keyvalue.value.flightcontroller.VirtualStickFlightControlParam`.
 
 ## Aircraft simulator
 
