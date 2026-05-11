@@ -60,6 +60,7 @@ TBD — added in Step 15.
 |---|---|---|
 | Compose skeleton | ✅ | n/a |
 | DJI SDK wired (build only) | ✅ | n/a |
+| Domain layer + `DroneRepository` | ✅ (unit-tested) | n/a |
 | Telemetry dashboard | TBD | TBD |
 | Registration | TBD | TBD |
 | Takeoff / land | TBD | TBD |

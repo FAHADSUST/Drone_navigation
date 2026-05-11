@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.studio71.drone_nav.domain.DomainModelsTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-07-23T14:27:23.927Z" hostname="FAHAD" time="0.011">
+  <properties/>
+  <testcase name="empty telemetry is fully zeroed" classname="com.studio71.drone_nav.domain.DomainModelsTest" time="0.002"/>
+  <testcase name="neutral stick command is all zeros" classname="com.studio71.drone_nav.domain.DomainModelsTest" time="0.001"/>
+  <testcase name="horizontal speed is the hypotenuse of north and east" classname="com.studio71.drone_nav.domain.DomainModelsTest" time="0.0"/>
+  <testcase name="command result success and failure report correctly" classname="com.studio71.drone_nav.domain.DomainModelsTest" time="0.001"/>
+  <testcase name="stick command rejects out-of-range axis" classname="com.studio71.drone_nav.domain.DomainModelsTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

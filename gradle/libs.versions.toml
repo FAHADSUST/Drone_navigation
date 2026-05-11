@@ -10,6 +10,8 @@ activityCompose = "1.11.0"
 composeBom = "2025.09.01"
 # DJI Mobile SDK V5 — verified against Maven Central (com.dji), latest release 5.15.0 (2025-06-10).
 djiMsdk = "5.15.0"
+# Kotlin coroutines — verified latest on Maven Central (org.jetbrains.kotlinx).
+coroutines = "1.10.2"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -36,8 +38,14 @@ dji-aircraft = { group = "com.dji", name = "dji-sdk-v5-aircraft", version.ref = 
 dji-aircraft-provided = { group = "com.dji", name = "dji-sdk-v5-aircraft-provided", version.ref = "djiMsdk" }
 dji-network-imp = { group = "com.dji", name = "dji-sdk-v5-networkImp", version.ref = "djiMsdk" }
 
+# Coroutines. `-core` is pure Kotlin/JVM (safe for the domain module); `-android` is app-only.
+kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
+
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+# Standalone Kotlin/JVM plugin for the pure-Kotlin :domain module (no Android).
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 

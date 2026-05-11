@@ -5,6 +5,18 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step 03 — Domain layer
+- New pure-Kotlin/JVM module `:domain` (only `kotlinx-coroutines-core`). No `android.*`/`dji.v5.*` on
+  its classpath, so the boundary is enforced by the build, not just convention.
+- Models: `GpsFix`, `Altitude`, `Attitude`, `Velocity`, `Telemetry`, `FlightState`, `ConnectionState`,
+  `Waypoint`, `Mission`, `StickCommand`, `CommandResult`/`CommandError`.
+- `DroneRepository` interface: `telemetry`/`flightState`/`connection` as `Flow`s and `suspend`
+  commands (`takeOff`, `land`, `enableVirtualStick`, `disableVirtualStick`, `sendStick`) returning
+  `CommandResult`.
+- Unit tests (5) for the value objects; `./gradlew test` green. `:app` now depends on `:domain`.
+- **Concept introduced:** the drone domain vocabulary — telemetry, attitude, AGL/MSL, RTK, flight
+  state, waypoints, virtual stick (all defined in `docs/GLOSSARY.md`).
+
 ## Step 02 — DJI SDK dependencies wired in
 - Added MSDK V5 `5.15.0` artifacts (`aircraft` impl, `aircraft-provided` compileOnly, `networkImp`
   runtimeOnly) — version and coordinates verified against Maven Central and the official sample.

@@ -117,6 +117,10 @@ android {
 }
 
 dependencies {
+    // Pure-Kotlin domain layer (models + DroneRepository interface). No Android/DJI leaks in here.
+    implementation(project(":domain"))
+    implementation(libs.kotlinx.coroutines.android)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)

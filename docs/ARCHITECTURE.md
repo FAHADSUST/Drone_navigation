@@ -33,21 +33,27 @@ TBD — expanded per step.
 
 ## Why the repository abstraction exists
 
-TBD — expanded in Step 03/04. Short version: MSDK V5 needs arm64 hardware + a connected aircraft,
-so a swappable data source is the only way to develop and test without a drone.
+TBD — expanded in Step 04. Short version: MSDK V5 needs arm64 hardware + a connected aircraft, so a
+swappable data source is the only way to develop and test without a drone.
+
+The boundary is enforced at the **build level**, not just by convention: `domain/` is a separate
+pure-Kotlin/JVM Gradle module (`:domain`) that depends only on `kotlinx-coroutines-core`. Neither
+`android.*` nor `dji.v5.*` is on its classpath, so it is *impossible* to import them there. This is
+what keeps the domain unit-testable off-device and makes the mock possible.
+
+## Module / package map
+
+- **`:domain`** (pure Kotlin/JVM) — `com.studio71.drone_nav.domain`
+  - `model/` — value types: `GpsFix`, `Altitude`, `Attitude`, `Velocity`, `Telemetry`, `FlightState`,
+    `ConnectionState`, `Waypoint`, `Mission`, `StickCommand`, `CommandResult`/`CommandError`.
+  - `DroneRepository` — the single interface all state/commands flow through.
+- **`:app`** (Android) — `com.studio71.drone_nav`
+  - `MainActivity`, `ui/` (Compose + theme). `data/mock`, `data/dji`, `di/` added in Steps 04–08.
+
+`:app` depends on `:domain` (never the reverse).
 
 ## Threading model
 
 TBD — coroutines/Flow, dispatcher choices, telemetry cadence, virtual-stick cadence. (Step 04+)
 
-## Module / package map
-
-Single Gradle module (`:app`) for now; packages mirror the target layers under
-`com.studio71.drone_nav`:
-
-- `MainActivity` — Compose entry point.
-- `ui/` — Compose screens (`HelloScreen`) and `ui/theme/` (Material 3 theme). ViewModels added from Step 05.
-- `domain/`, `data/dji/`, `data/mock/`, `di/` — created in Steps 03–07.
-
-TBD — expanded as packages are created.
 

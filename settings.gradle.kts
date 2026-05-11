@@ -24,4 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Drone_nav"
 include(":app")
- 
+include(":domain")

@@ -3,34 +3,61 @@
 Drone terms in plain language. Entries are added in the same commit as the code that introduces them,
 so this file grows as the project does.
 
-> Full definitions are filled in from Step 03 onward. Listed here now as the terms to cover.
-
 ## Telemetry
-TBD — the live stream of measurements from the aircraft (position, altitude, speed, attitude, etc.).
+The live stream of measurements sent from the aircraft to the app: GPS position, altitude, speed,
+attitude and battery. Modelled as `Telemetry`, emitted as a `Flow` by the `DroneRepository`.
 
 ## Attitude
-TBD — the aircraft's orientation: pitch, roll, yaw.
+The aircraft's orientation in space, given as three angles: **pitch** (nose up/down), **roll** (bank
+left/right) and **yaw** (heading/rotation about the vertical axis). Modelled as `Attitude`.
 
-## Waypoint
-TBD — a target location (lat/lon + altitude) in a mission.
-
-## Virtual stick
-TBD — sending stick inputs programmatically instead of from the physical remote controller.
-
-## AGL vs MSL
-TBD — Above Ground Level vs Mean Sea Level altitude references.
+## GPS fix / satellites
+A GPS *fix* is a computed position. The number of **satellites** in view/used indicates how trustworthy
+that fix is; flight controllers usually require a minimum satellite count before allowing takeoff.
+Modelled as `GpsFix`.
 
 ## RTK
-TBD — Real-Time Kinematic positioning for centimetre-level GPS accuracy.
+**Real-Time Kinematic** positioning. Uses carrier-phase GPS plus a correction source to reach
+centimetre-level accuracy, versus the metre-level accuracy of ordinary GPS. `GpsFix.isRtkFixed` says
+whether an RTK fix is currently active.
+
+## AGL vs MSL
+Two altitude references. **AGL** = *Above Ground Level* — height above the takeoff point/terrain
+("how high above the ground am I"). **MSL** = *Mean Sea Level* — height above the global sea-level
+datum. The same drone hovering at 30 m AGL on a hill has a much larger MSL value. Modelled as
+`Altitude(agl, msl)`.
+
+## Velocity (NED)
+Speed split into components. We model **north/east/up** (a friendlier variant of the aviation "NED"
+= North/East/Down frame). Horizontal speed is the north/east magnitude; vertical speed is the up
+component (positive = climbing). Modelled as `Velocity`.
+
+## Flight state
+The aircraft's high-level mode: Disconnected → Ready → TakingOff → Flying → Landing → Landed. Used as
+a state machine so invalid commands (e.g. "land" when already landed) are rejected. Modelled as
+`FlightState`.
+
+## Connection state
+Separate from flight state: whether the app ↔ aircraft link is Disconnected / Connecting / Connected.
+Modelled as `ConnectionState`.
+
+## Waypoint
+A single target location a mission flies to: latitude, longitude and target altitude. Modelled as
+`Waypoint`. An ordered list of them is a `Mission`.
+
+## Virtual stick
+Driving the aircraft by sending stick inputs **programmatically** from the app, instead of a human
+moving the physical sticks on the remote controller. Modelled as `StickCommand(pitch, roll, yaw,
+throttle)`, normalised to [-1, 1]. The control *modes* are decided in Step 11.
 
 ## Home point
-TBD — the recorded location used for Return-To-Home.
+TBD — the recorded location used for Return-To-Home (Step 14).
 
 ## Geofence
-TBD — a virtual boundary the aircraft is not allowed to cross.
+TBD — a virtual boundary the aircraft is not allowed to cross (Step 14).
 
 ## Failsafe
-TBD — automatic protective behaviour (e.g. on signal loss).
+TBD — automatic protective behaviour, e.g. on signal loss (Step 14).
 
 ## WGS84 lat/lon vs projected metres
 TBD — coordinate systems for the mission planner (Step 12).
