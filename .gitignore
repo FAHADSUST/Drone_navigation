@@ -11,6 +11,8 @@
 .gradle
 /build
 /captures
+# Build output of any module (app/build, domain/build, ...)
+build/
 bin/
 gen/
 out/
