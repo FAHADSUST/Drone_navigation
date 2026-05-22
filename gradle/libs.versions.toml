@@ -12,6 +12,8 @@ composeBom = "2025.09.01"
 djiMsdk = "5.15.0"
 # Kotlin coroutines — verified latest on Maven Central (org.jetbrains.kotlinx).
 coroutines = "1.10.2"
+# Turbine — Flow testing, verified latest on Maven Central (app.cash.turbine).
+turbine = "1.2.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -42,6 +44,7 @@ dji-network-imp = { group = "com.dji", name = "dji-sdk-v5-networkImp", version.r
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
+turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

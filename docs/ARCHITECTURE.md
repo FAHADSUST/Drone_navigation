@@ -54,6 +54,18 @@ what keeps the domain unit-testable off-device and makes the mock possible.
 
 ## Threading model
 
-TBD — coroutines/Flow, dispatcher choices, telemetry cadence, virtual-stick cadence. (Step 04+)
+- **One switch point.** `di/AppContainer.createRepository(DataSource)` is the single place a concrete
+  `DroneRepository` is chosen. `ServiceLocator` (init'd in `DroneNavApp.onCreate`) exposes it app-wide.
+- **App scope.** `AppContainer.appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)` owns
+  long-lived background work (the mock's physics loop, later the DJI listeners). Cancelled only with
+  the process.
+- **Mock cadence.** `MockDroneRepository` runs a `while (isActive) { delay(tick); step(dt); emit }`
+  loop at ~10 Hz. It advances the model by a **fixed `dt` = tick** (not wall-clock), so behaviour is
+  reproducible. State is exposed as `StateFlow`s.
+- **Determinism / testability.** The scope, tick interval and time source are injected. Unit tests
+  pass `runTest`'s `backgroundScope` + virtual time, so a full takeoff→move→land cycle runs in
+  milliseconds with no real delays.
+- **No data races.** Physics numbers are mutated only inside the loop; commands hand off via
+  `StateFlow` (flight state) and `@Volatile` fields (latest stick, virtual-stick flag).
 
 

@@ -30,8 +30,14 @@ Short architecture decision records. One entry per significant choice:
 
 ## ADR-0003 — Dependency injection approach (Hilt vs service locator)
 
-- **Status:** TBD (Step 04).
-- **Decision:** TBD.
+- **Status:** Accepted (Step 04).
+- **Decision:** A hand-rolled service locator (`di/ServiceLocator` + `di/AppContainer`) with a single
+  `createRepository(DataSource)` switch point, instead of Hilt.
+- **Alternatives considered:** Hilt (+KSP), Koin.
+- **Rationale:** On bleeding-edge AGP 9 / Kotlin 2.2, adding an annotation processor is a version-
+  compatibility risk for little gain in a small prototype. A service locator keeps DI to one tiny,
+  easily-explained place — which is exactly the mock↔DJI switch the project is about. If the app grew,
+  Hilt would be the natural next step; the single switch point makes that migration mechanical.
 
 ## ADR-0004 — Simplified mission controller vs native waypoint mission API
 

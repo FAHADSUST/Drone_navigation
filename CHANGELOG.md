@@ -5,6 +5,17 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step 04 — Mock repository + DI
+- `MockDroneRepository`: a deterministic simulated drone — take-off climbs to a target altitude,
+  virtual-stick commands integrate into position/attitude, telemetry emits at ~10 Hz from a coroutine.
+  Scope, tick interval and time source are injected for reproducible tests.
+- Hand-rolled DI (ADR-0003): `di/ServiceLocator` + `di/AppContainer` with one `createRepository(DataSource)`
+  switch point; `DroneNavApp` initialises it. The DJI branch is a loud `error()` until Step 08.
+- Tests (5): full takeoff→move→land cycle, ordered flight-state transitions (Turbine), and rejected
+  invalid commands (land on ground, stick before enable, takeoff while airborne).
+- **Concept introduced:** mock mode — the app now "flies" with zero hardware, and the domain is
+  exercised end-to-end in unit tests.
+
 ## Step 03 — Domain layer
 - New pure-Kotlin/JVM module `:domain` (only `kotlinx-coroutines-core`). No `android.*`/`dji.v5.*` on
   its classpath, so the boundary is enforced by the build, not just convention.
