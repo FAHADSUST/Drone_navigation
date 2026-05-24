@@ -29,7 +29,12 @@ di/           Single place where the repository implementation is chosen
 Compose UI  ←—StateFlow—  ViewModel  ←—Flow—  DroneRepository  ←—  { Mock | Dji }
 ```
 
-TBD — expanded per step.
+Concretely (Step 05): `DashboardScreen` collects `TelemetryViewModel.uiState` via
+`collectAsStateWithLifecycle`. The ViewModel `combine`s the repository's `telemetry`, `flightState`
+and `connection` Flows (plus a transient message channel) into one `DashboardUiState` and exposes it
+with `stateIn(..., WhileSubscribed(5s))`. Commands (`takeOff`/`land`) run in `viewModelScope` and
+surface `CommandResult.Failure` messages via a snackbar. The UI depends only on the domain interface —
+it cannot tell mock from DJI.
 
 ## Why the repository abstraction exists
 
@@ -48,7 +53,11 @@ what keeps the domain unit-testable off-device and makes the mock possible.
     `ConnectionState`, `Waypoint`, `Mission`, `StickCommand`, `CommandResult`/`CommandError`.
   - `DroneRepository` — the single interface all state/commands flow through.
 - **`:app`** (Android) — `com.studio71.drone_nav`
-  - `MainActivity`, `ui/` (Compose + theme). `data/mock`, `data/dji`, `di/` added in Steps 04–08.
+  - `MainActivity`, `DroneNavApp` (DI init), `ui/` (Compose + theme).
+  - `ui/telemetry/` — `TelemetryViewModel`, `DashboardScreen`, `AttitudeIndicator` (artificial
+    horizon + compass).
+  - `data/mock/` — `MockDroneRepository`. `di/` — `ServiceLocator`/`AppContainer`.
+  - `data/dji/` added in Steps 06–08.
 
 `:app` depends on `:domain` (never the reverse).
 

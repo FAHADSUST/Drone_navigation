@@ -62,7 +62,7 @@ TBD — added in Step 15.
 | DJI SDK wired (build only) | ✅ | n/a |
 | Domain layer + `DroneRepository` | ✅ (unit-tested) | n/a |
 | Mock drone + DI switch point | ✅ (unit-tested) | n/a |
-| Telemetry dashboard | TBD | TBD |
+| Telemetry dashboard | ✅ | TBD |
 | Registration | TBD | TBD |
 | Takeoff / land | TBD | TBD |
 | Virtual stick control | TBD | TBD |

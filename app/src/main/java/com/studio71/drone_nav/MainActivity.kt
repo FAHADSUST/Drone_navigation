@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.studio71.drone_nav.ui.HelloScreen
+import com.studio71.drone_nav.ui.telemetry.DashboardScreen
 import com.studio71.drone_nav.ui.theme.DroneNavTheme
 
 class MainActivity : ComponentActivity() {
@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             DroneNavTheme {
-                HelloScreen()
+                DashboardScreen()
             }
         }
     }
