@@ -5,6 +5,18 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step 06 — DJI registration layer
+- `data/dji/DjiSdkRegistrar` wraps `SDKManager.init(...)` + `registerApp()` and exposes the
+  registration/product-connection lifecycle as a DJI-free `Flow<SdkState>`.
+- `DroneNavApp.attachBaseContext` installs the native bootstrap (`com.cySdkyc.clx.Helper.install`)
+  **only** when a key is present and the device is arm64, wrapped in try/catch.
+- `DjiEnvironment` centralises the "can DJI run?" rules; no key / not arm64 → visible
+  `SdkState.Unavailable` and the app stays in mock mode. Dashboard shows an SDK/mode notice.
+- Every API verified against the 5.15.0 artifacts (`javap`) and the official sample; recorded in
+  `docs/DJI-SDK-NOTES.md`.
+- **Concept introduced:** SDK registration — the drone won't talk to the app until the app key is
+  validated with DJI; product connect/disconnect is a separate event from registration.
+
 ## Step 05 — Telemetry dashboard UI
 - `TelemetryViewModel` combines the repository's `telemetry`/`flightState`/`connection` Flows into a
   single `DashboardUiState` `StateFlow`.

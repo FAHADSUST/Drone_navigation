@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.studio71.drone_nav.data.dji.SdkState
 import com.studio71.drone_nav.domain.model.ConnectionState
 import com.studio71.drone_nav.domain.model.FlightState
 import com.studio71.drone_nav.domain.model.Telemetry
@@ -63,6 +64,7 @@ fun DashboardScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            SdkNotice(state.sdkState)
             StatusBanner(state.connection, state.flightState)
             InstrumentsRow(state.telemetry)
             GpsCard(state.telemetry)
@@ -73,6 +75,32 @@ fun DashboardScreen(
                 onLand = viewModel::land,
             )
         }
+    }
+}
+
+@Composable
+private fun SdkNotice(sdkState: SdkState) {
+    val (bg, text) = when (sdkState) {
+        is SdkState.Unavailable -> Color(0xFF6A4C00) to "MOCK MODE — ${sdkState.reason}"
+        SdkState.NotStarted -> Color(0xFF37474F) to "DJI: not started"
+        SdkState.Initializing -> Color(0xFF37474F) to "DJI: initializing…"
+        SdkState.Registering -> Color(0xFF37474F) to "DJI: registering…"
+        is SdkState.Registered -> Color(0xFF1B5E20) to
+            if (sdkState.productConnected) "DJI REGISTERED — aircraft connected" else "DJI REGISTERED — no aircraft"
+        is SdkState.RegistrationFailed -> Color(0xFF7F0000) to "DJI registration failed: ${sdkState.message}"
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = bg),
+    ) {
+        Text(
+            text,
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+        )
     }
 }
 

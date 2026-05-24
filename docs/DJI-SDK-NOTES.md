@@ -53,16 +53,43 @@ The name `com.dji.sdk.API_KEY` is fixed by the SDK; the value is injected from t
 
 ## Registration lifecycle
 
-TBD (Step 06): `SDKManager.init(...)`, registration + product-connection callbacks.
+Implemented in `data/dji/DjiSdkRegistrar` (Step 06). All signatures verified against the 5.15.0
+artifacts with `javap` and the official sample's `MSDKManagerVM.kt`.
 
-**Verified import paths** (confirmed present in `dji-sdk-v5-aircraft-provided-5.15.0.jar`; a throwaway
-`import dji.v5.*` file compiled cleanly against the `compileOnly` classpath, then was removed to keep
-Step 02 deps-only):
+**Native bootstrap (Application):**
+```kotlin
+// In DroneNavApp.attachBaseContext — MUST run before any SDKManager call.
+com.cySdkyc.clx.Helper.install(this)   // install(android.app.Application)
+```
+`com.cySdkyc.clx.Helper` is the *only* class in the aircraft AAR's `classes.jar`; it decrypts/loads
+the rest of the SDK's native code. The `cySdkyc` package is obfuscated and **can change per SDK
+version**, so it was confirmed to exist in 5.15.0 specifically (not just trusted from the sample).
 
-- `dji.v5.manager.SDKManager` — entry point (`init`, registration).
-- `dji.v5.manager.interfaces.SDKManagerCallback` — registration/product-connection callbacks.
-- `dji.v5.common.register.DJISDKInitEvent` — init lifecycle event.
-- `dji.v5.common.register.PackageProductCategory` — connected product category.
+**Init + registration (verified sequence):**
+```kotlin
+SDKManager.getInstance().init(context, object : SDKManagerCallback {
+    override fun onInitProcess(event: DJISDKInitEvent, totalProcess: Int) {
+        if (event == DJISDKInitEvent.INITIALIZE_COMPLETE) {
+            SDKManager.getInstance().registerApp()   // must be called after init completes
+        }
+    }
+    override fun onRegisterSuccess() { /* registered */ }
+    override fun onRegisterFailure(error: IDJIError) { /* error.description() */ }
+    override fun onProductConnect(productId: Int) { /* aircraft attached */ }
+    override fun onProductDisconnect(productId: Int) { /* aircraft detached */ }
+    override fun onProductChanged(productId: Int) { }
+    override fun onDatabaseDownloadProgress(current: Long, total: Long) { }
+})
+// teardown: SDKManager.getInstance().destroy()
+```
+
+`SDKManager.getInstance()` returns `dji.v5.manager.interfaces.ISDKManager` exposing
+`init`, `registerApp`, `isRegistered`, `destroy`. `IDJIError` exposes
+`description()`/`errorCode()`/`hint()`/`errorType()`.
+
+**Graceful degradation:** we only call `Helper.install` + `init` when `DjiEnvironment.isDjiPossible()`
+(API key present AND arm64), each wrapped in try/catch. Otherwise the app records
+`SdkState.Unavailable(reason)` and stays in mock mode — so it runs on any device with no key.
 
 ## Keys API (telemetry)
 
@@ -97,6 +124,11 @@ TBD (Step 09).
 | Manifest meta-data `com.dji.sdk.API_KEY` | 5.15.0 | Sample `android-sdk-v5-sample/src/main/AndroidManifest.xml` | Step 02 |
 | `packagingOptions` doNotStrip / pickFirst native libs | 5.15.0 | Sample `android-sdk-v5-sample/build.gradle` | Step 02 |
 | `minSdk 24`, `abiFilters arm64-v8a` | 5.15.0 | Sample `android-sdk-v5-as/gradle.properties` | Step 01–02 |
+| `com.cySdkyc.clx.Helper.install(Application)` | 5.15.0 | `javap` of aircraft AAR `classes.jar`; sample `DJIAircraftApplication.kt` | Step 06 |
+| `SDKManager.getInstance().init/registerApp/isRegistered/destroy` (`ISDKManager`) | 5.15.0 | `javap` of provided jar; sample `MSDKManagerVM.kt` | Step 06 |
+| `SDKManagerCallback` (7 methods) | 5.15.0 | `javap dji.v5.manager.interfaces.SDKManagerCallback` | Step 06 |
+| `DJISDKInitEvent.INITIALIZE_COMPLETE` | 5.15.0 | `javap dji.v5.common.register.DJISDKInitEvent` | Step 06 |
+| `IDJIError.description()` | 5.15.0 | `javap dji.v5.common.error.IDJIError` | Step 06 |
 
 Source repo (branch `master`): https://github.com/dji-sdk/Mobile-SDK-Android-V5
 

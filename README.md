@@ -63,6 +63,7 @@ TBD — added in Step 15.
 | Domain layer + `DroneRepository` | ✅ (unit-tested) | n/a |
 | Mock drone + DI switch point | ✅ (unit-tested) | n/a |
 | Telemetry dashboard | ✅ | TBD |
+| DJI registration + mock fallback | ✅ | TBD |
 | Registration | TBD | TBD |
 | Takeoff / land | TBD | TBD |
 | Virtual stick control | TBD | TBD |
