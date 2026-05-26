@@ -1,0 +1,51 @@
+package com.studio71.drone_nav.ui.settings
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.studio71.drone_nav.data.dji.DjiEnvironment
+import com.studio71.drone_nav.data.dji.SdkState
+import com.studio71.drone_nav.di.AppContainer
+import com.studio71.drone_nav.di.DataSource
+import com.studio71.drone_nav.di.ServiceLocator
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * Debug settings: pick the data source at runtime. Reads/writes the single [AppContainer] switch
+ * point, so a change here immediately rebinds every screen observing the active repository.
+ */
+class SettingsViewModel(private val container: AppContainer) : ViewModel() {
+
+    val source: StateFlow<DataSource> = container.dataSource
+    val sdkState: StateFlow<SdkState> = container.sdkState
+
+    private val messages = MutableStateFlow<String?>(null)
+    val message: StateFlow<String?> = messages.asStateFlow()
+
+    fun isAvailable(dataSource: DataSource): Boolean = container.isSourceAvailable(dataSource)
+
+    /** Subtitle explaining why a source is (un)available. */
+    fun subtitle(dataSource: DataSource): String = when (dataSource) {
+        DataSource.MOCK -> "Simulated drone — no hardware, no API key. Safe for demos and tests."
+        DataSource.DJI -> when {
+            isAvailable(dataSource) -> "Real DJI aircraft via MSDK V5."
+            else -> DjiEnvironment.unavailableReason() ?: "DJI data source is not available in this build."
+        }
+    }
+
+    fun select(dataSource: DataSource) {
+        container.setDataSource(dataSource).onFailure { messages.value = it.message }
+    }
+
+    fun dismissMessage() {
+        messages.value = null
+    }
+
+    object Factory : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            SettingsViewModel(ServiceLocator.container()) as T
+    }
+}
+

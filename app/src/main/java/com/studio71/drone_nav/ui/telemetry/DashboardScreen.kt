@@ -13,12 +13,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,17 +31,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.studio71.drone_nav.data.dji.SdkState
+import com.studio71.drone_nav.di.DataSource
 import com.studio71.drone_nav.domain.model.ConnectionState
 import com.studio71.drone_nav.domain.model.FlightState
 import com.studio71.drone_nav.domain.model.Telemetry
 import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TelemetryViewModel = viewModel(factory = TelemetryViewModel.Factory),
 ) {
@@ -54,6 +61,12 @@ fun DashboardScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = { Text("Drone Nav") },
+                actions = { TextButton(onClick = onOpenSettings) { Text("Settings") } },
+            )
+        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
         Column(
@@ -64,6 +77,9 @@ fun DashboardScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (state.activeSource == DataSource.MOCK) {
+                MockModeBanner()
+            }
             SdkNotice(state.sdkState)
             StatusBanner(state.connection, state.flightState)
             InstrumentsRow(state.telemetry)
@@ -75,6 +91,24 @@ fun DashboardScreen(
                 onLand = viewModel::land,
             )
         }
+    }
+}
+
+@Composable
+private fun MockModeBanner() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFB71C1C)),
+    ) {
+        Text(
+            "MOCK MODE — SIMULATED FLIGHT, NOT A REAL AIRCRAFT",
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+        )
     }
 }
 

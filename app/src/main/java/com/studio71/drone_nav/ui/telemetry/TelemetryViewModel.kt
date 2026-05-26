@@ -4,16 +4,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.studio71.drone_nav.data.dji.SdkState
+import com.studio71.drone_nav.di.DataSource
 import com.studio71.drone_nav.di.ServiceLocator
 import com.studio71.drone_nav.domain.DroneRepository
 import com.studio71.drone_nav.domain.model.CommandResult
 import com.studio71.drone_nav.domain.model.ConnectionState
 import com.studio71.drone_nav.domain.model.FlightState
 import com.studio71.drone_nav.domain.model.Telemetry
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -23,45 +26,54 @@ data class DashboardUiState(
     val flightState: FlightState,
     val connection: ConnectionState,
     val sdkState: SdkState,
+    val activeSource: DataSource,
     val message: String? = null,
 )
 
 /**
- * Bridges the domain [DroneRepository] to the Compose dashboard: it collects the repository's
- * `telemetry`/`flightState`/`connection` Flows plus the DJI `sdkState`, folds them into a single
- * [DashboardUiState] and exposes it as a lifecycle-friendly [StateFlow]. The UI knows nothing about
- * mock vs DJI.
+ * Bridges the domain [DroneRepository] to the Compose dashboard. It observes the **active repository**
+ * (which can change at runtime, Step 07) via `flatMapLatest`, so when the source is switched the
+ * dashboard automatically rebinds to the new repository's Flows. The UI knows nothing about mock vs DJI.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class TelemetryViewModel(
-    private val repository: DroneRepository,
+    private val activeRepository: StateFlow<DroneRepository>,
     private val sdkStateFlow: StateFlow<SdkState>,
+    private val sourceFlow: StateFlow<DataSource>,
 ) : ViewModel() {
 
     private val messages = MutableStateFlow<String?>(null)
 
+    private val baseState =
+        activeRepository.flatMapLatest { repository ->
+            combine(
+                repository.telemetry,
+                repository.flightState,
+                repository.connection,
+                sdkStateFlow,
+                sourceFlow,
+            ) { telemetry, flightState, connection, sdkState, source ->
+                DashboardUiState(telemetry, flightState, connection, sdkState, source)
+            }
+        }
+
     val uiState: StateFlow<DashboardUiState> =
-        combine(
-            repository.telemetry,
-            repository.flightState,
-            repository.connection,
-            sdkStateFlow,
-            messages,
-        ) { telemetry, flightState, connection, sdkState, message ->
-            DashboardUiState(telemetry, flightState, connection, sdkState, message)
-        }.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = DashboardUiState(
-                telemetry = Telemetry.EMPTY,
-                flightState = FlightState.Disconnected,
-                connection = ConnectionState.Disconnected,
-                sdkState = sdkStateFlow.value,
-            ),
-        )
+        combine(baseState, messages) { state, message -> state.copy(message = message) }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5_000),
+                initialValue = DashboardUiState(
+                    telemetry = Telemetry.EMPTY,
+                    flightState = FlightState.Disconnected,
+                    connection = ConnectionState.Disconnected,
+                    sdkState = sdkStateFlow.value,
+                    activeSource = sourceFlow.value,
+                ),
+            )
 
-    fun takeOff() = runCommand { repository.takeOff() }
+    fun takeOff() = runCommand { activeRepository.value.takeOff() }
 
-    fun land() = runCommand { repository.land() }
+    fun land() = runCommand { activeRepository.value.land() }
 
     fun dismissMessage() {
         messages.value = null
@@ -76,12 +88,16 @@ class TelemetryViewModel(
         }
     }
 
-    /** Pulls the app-wide repository from the single DI switch point. */
+    /** Pulls the app-wide repository/state from the single DI switch point. */
     object Factory : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             val container = ServiceLocator.container()
-            return TelemetryViewModel(container.droneRepository, container.sdkState) as T
+            return TelemetryViewModel(
+                activeRepository = container.activeRepository,
+                sdkStateFlow = container.sdkState,
+                sourceFlow = container.dataSource,
+            ) as T
         }
     }
 }

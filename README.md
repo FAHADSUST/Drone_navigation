@@ -64,6 +64,7 @@ TBD — added in Step 15.
 | Mock drone + DI switch point | ✅ (unit-tested) | n/a |
 | Telemetry dashboard | ✅ | TBD |
 | DJI registration + mock fallback | ✅ | TBD |
+| Runtime source switch + MOCK MODE indicator | ✅ (unit-tested) | n/a |
 | Registration | TBD | TBD |
 | Takeoff / land | TBD | TBD |
 | Virtual stick control | TBD | TBD |

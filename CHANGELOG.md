@@ -5,6 +5,18 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step 07 — Debug settings screen
+- `RepositorySwitch` holds the active `DroneRepository` as a `StateFlow`; `TelemetryViewModel`
+  `flatMapLatest`es over it, so switching the data source **rebinds the dashboard live**.
+- Settings screen: pick Mock vs DJI at runtime (DJI disabled until it's actually available), persisted
+  via `SettingsStore` (SharedPreferences). A persistent red **MOCK MODE** banner on the dashboard and
+  in Settings means a demo can never be mistaken for real flight.
+- `AppContainer` now exposes `activeRepository`/`dataSource`/`setDataSource` and guards switches with
+  `isSourceAvailable` so a missing DJI implementation/hardware can never crash the app.
+- Tests (4): switching rebuilds the active repo, caches instances, rejects unavailable sources, and a
+  `flatMapLatest` collector rebinds.
+- **Concept introduced:** none new; reinforces the swappable-source design (safe mock/real toggle).
+
 ## Step 06 — DJI registration layer
 - `data/dji/DjiSdkRegistrar` wraps `SDKManager.init(...)` + `registerApp()` and exposes the
   registration/product-connection lifecycle as a DJI-free `Flow<SdkState>`.

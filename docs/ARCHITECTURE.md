@@ -63,8 +63,11 @@ what keeps the domain unit-testable off-device and makes the mock possible.
 
 ## Threading model
 
-- **One switch point.** `di/AppContainer.createRepository(DataSource)` is the single place a concrete
-  `DroneRepository` is chosen. `ServiceLocator` (init'd in `DroneNavApp.onCreate`) exposes it app-wide.
+- **One switch point.** `di/AppContainer` builds the concrete `DroneRepository`. `RepositorySwitch`
+  holds the active one as a `StateFlow<DroneRepository>` and swaps it at runtime; the choice persists
+  via `SettingsStore`. `TelemetryViewModel` `flatMapLatest`es over the active repository, so switching
+  sources rebinds every collector automatically. A source is only built when `isSourceAvailable` is
+  true, so a missing DJI implementation/hardware can never crash the switch.
 - **App scope.** `AppContainer.appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)` owns
   long-lived background work (the mock's physics loop, later the DJI listeners). Cancelled only with
   the process.
