@@ -82,5 +82,31 @@ class RepositorySwitchTest {
             cancelAndConsumeRemainingEvents()
         }
     }
+
+    @Test
+    fun `a disposable repository is disposed when switched away`() = runTest {
+        val disposable = DisposableFake(mock(backgroundScope))
+
+        val switch = RepositorySwitch(
+            initial = DataSource.DJI,
+            isAvailable = { true },
+            factory = { source -> if (source == DataSource.DJI) disposable else mock(backgroundScope) },
+        )
+        // Start on DJI (the disposable), then switch to MOCK -> DJI repo should be disposed.
+        switch.setSource(DataSource.MOCK)
+        assertTrue("expected DJI repository to be disposed on switch-away", disposable.disposed)
+    }
+
+    /** A DroneRepository that also tracks disposal, delegating data to a real mock. */
+    private class DisposableFake(
+        private val inner: MockDroneRepository,
+    ) : com.studio71.drone_nav.domain.DroneRepository by inner, DisposableRepository {
+        var disposed = false
+            private set
+
+        override fun dispose() {
+            disposed = true
+        }
+    }
 }
 

@@ -35,15 +35,29 @@ class RepositorySwitch(
     /**
      * Switch to [target]. Returns success once the active repository is rebound, or failure (with a
      * reason) if the target isn't available — the current source is left untouched on failure.
+     *
+     * When switching away, a [DisposableRepository] (e.g. the DJI one) is disposed and evicted so its
+     * listeners are released — no leaks. It is rebuilt fresh if selected again.
      */
     fun setSource(target: DataSource): Result<Unit> {
         if (_source.value == target) return Result.success(Unit)
         if (!isAvailable(target)) {
             return Result.failure(IllegalStateException("$target is not available on this device"))
         }
-        _active.value = getOrCreate(target)
+        val previousSource = _source.value
+        val next = getOrCreate(target)
+        _active.value = next
         _source.value = target
+        disposeAndEvict(previousSource)
         return Result.success(Unit)
+    }
+
+    private fun disposeAndEvict(source: DataSource) {
+        val repo = cache[source] ?: return
+        if (repo is DisposableRepository) {
+            repo.dispose()
+            cache.remove(source)
+        }
     }
 
     private fun getOrCreate(source: DataSource): DroneRepository =

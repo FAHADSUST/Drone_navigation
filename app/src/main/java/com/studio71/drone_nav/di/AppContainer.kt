@@ -1,6 +1,7 @@
 package com.studio71.drone_nav.di
 
 import android.app.Application
+import com.studio71.drone_nav.data.dji.DjiDroneRepository
 import com.studio71.drone_nav.data.dji.DjiEnvironment
 import com.studio71.drone_nav.data.dji.DjiSdkRegistrar
 import com.studio71.drone_nav.data.dji.SdkState
@@ -34,8 +35,7 @@ class AppContainer(private val application: Application) {
     /** THE switch point: builds the concrete repository for a source. */
     private fun createRepository(source: DataSource): DroneRepository = when (source) {
         DataSource.MOCK -> MockDroneRepository(appScope)
-        // DjiDroneRepository is implemented in Step 08 (flip DJI_REPO_IMPLEMENTED then).
-        DataSource.DJI -> error("DjiDroneRepository is added in Step 08")
+        DataSource.DJI -> DjiDroneRepository()
     }
 
     /** Whether a source can actually be used on this run (guards the switch so it never crashes). */
@@ -70,8 +70,8 @@ class AppContainer(private val application: Application) {
     }
 
     private companion object {
-        /** Flip to true in Step 08 when DjiDroneRepository exists. */
-        const val DJI_REPO_IMPLEMENTED = false
+        /** DjiDroneRepository exists from Step 08; it's still gated by DjiEnvironment.isDjiPossible(). */
+        const val DJI_REPO_IMPLEMENTED = true
     }
 }
 

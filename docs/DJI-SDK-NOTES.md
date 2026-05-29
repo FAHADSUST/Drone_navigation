@@ -93,10 +93,36 @@ SDKManager.getInstance().init(context, object : SDKManagerCallback {
 
 ## Keys API (telemetry)
 
-TBD (Step 08): "drone state is exposed as observable keys" — `KeyManager`, the specific keys used for
-location, altitude, velocity, attitude, satellite count, connection.
+**The defining V5 pattern: drone state is exposed as *observable keys*.** You create a typed key and
+`listen` for value changes; each telemetry field is one subscription. Implemented in
+`data/dji/DjiDroneRepository` (Step 08). All names/types verified with `javap` against 5.15.0.
 
-**Verified import paths:** `dji.v5.manager.KeyManager`, `dji.v5.manager.interfaces.IKeyManager`.
+```kotlin
+val key = KeyTools.createKey(FlightControllerKey.KeyAircraftLocation3D) // DJIKey<LocationCoordinate3D>
+KeyManager.getInstance().listen(key, holder) { _, newValue -> /* map into domain */ }
+// teardown: one call releases every subscription registered with this holder — leak-free
+KeyManager.getInstance().cancelListen(holder)
+```
+
+**Keys used (all inherited by `FlightControllerKey` from the obfuscated base `co_z`):**
+
+| Key | Value type | Maps to |
+|---|---|---|
+| `FlightControllerKey.KeyAircraftLocation3D` | `LocationCoordinate3D` (`getLatitude/Longitude/Altitude`) | `GpsFix` lat/lon, `Altitude.msl` |
+| `FlightControllerKey.KeyAltitude` | `Double` | `Altitude.agl` (relative to takeoff) |
+| `FlightControllerKey.KeyAircraftVelocity` | `Velocity3D` (`getX/Y/Z`, **NED**) | `Velocity` (north=x, east=y, **up=-z**) |
+| `FlightControllerKey.KeyAircraftAttitude` | `Attitude` (`getPitch/Roll/Yaw`) | `Attitude` |
+| `FlightControllerKey.KeyGPSSatelliteCount` | `Int` | `GpsFix.satellites` |
+| `FlightControllerKey.KeyIsFlying` | `Boolean` | `FlightState` (Flying vs Ready) |
+| `FlightControllerKey.KeyConnection` | `Boolean` | `ConnectionState` |
+| `BatteryKey.KeyChargeRemainingInPercent` | `Int` | `Telemetry.batteryPercent` |
+
+Notes:
+- **NED frame:** DJI `Velocity3D.z` is *down*-positive; the domain uses up-positive, so the data layer
+  negates z. (This is exactly the conversion the `Velocity` model was documented to expect in Step 03.)
+- `KeyManager.getInstance()` returns `dji.v5.manager.KeyManager` with `listen`/`cancelListen`/`getValue`.
+- `CommonCallbacks.KeyListener<T>.onValueChange(old, new)` is the callback.
+- RTK-fusion detection (`isRtkFixed`) is a documented follow-up; ordinary GPS reported for now.
 
 ## Action commands (takeoff / land)
 
@@ -129,6 +155,11 @@ TBD (Step 09).
 | `SDKManagerCallback` (7 methods) | 5.15.0 | `javap dji.v5.manager.interfaces.SDKManagerCallback` | Step 06 |
 | `DJISDKInitEvent.INITIALIZE_COMPLETE` | 5.15.0 | `javap dji.v5.common.register.DJISDKInitEvent` | Step 06 |
 | `IDJIError.description()` | 5.15.0 | `javap dji.v5.common.error.IDJIError` | Step 06 |
+| `KeyManager.getInstance().listen/cancelListen(holder)` | 5.15.0 | `javap dji.v5.manager.KeyManager` / `IKeyManager` | Step 08 |
+| `KeyTools.createKey(DJIKeyInfo)` | 5.15.0 | `javap dji.sdk.keyvalue.key.KeyTools` | Step 08 |
+| `FlightControllerKey.KeyAircraftLocation3D/Velocity/Attitude/Altitude/GPSSatelliteCount/IsFlying/Connection` | 5.15.0 | `javap` of `FlightControllerKey` base `co_z` | Step 08 |
+| `BatteryKey.KeyChargeRemainingInPercent` | 5.15.0 | `javap` of `BatteryKey` base `co_s` | Step 08 |
+| `LocationCoordinate3D/Velocity3D/Attitude` getters; `KeyListener.onValueChange` | 5.15.0 | `javap` of value classes + `CommonCallbacks$KeyListener` | Step 08 |
 
 Source repo (branch `master`): https://github.com/dji-sdk/Mobile-SDK-Android-V5
 

@@ -5,6 +5,19 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step 08 — DJI telemetry via the Keys API
+- `DjiDroneRepository` subscribes `KeyManager` to the aircraft location/altitude/velocity/attitude,
+  satellite-count, battery, is-flying and connection keys and maps each into the domain models.
+  Same dashboard, real data.
+- Leak-free teardown: all subscriptions share one holder, released with a single
+  `cancelListen(holder)` in `dispose()`. `RepositorySwitch` disposes a `DisposableRepository` when
+  switching away; a unit test proves it. DJI is now a real, selectable source (still gated by
+  arm64 + key).
+- Every key name/type verified against the 5.15.0 artifacts with `javap` (the real names live in the
+  obfuscated base classes `co_z`/`co_s`); recorded in `docs/DJI-SDK-NOTES.md`.
+- **Concept introduced:** *keys as observable drone state* — the defining MSDK V5 API pattern. Also
+  the NED→up-positive velocity conversion.
+
 ## Step 07 — Debug settings screen
 - `RepositorySwitch` holds the active `DroneRepository` as a `StateFlow`; `TelemetryViewModel`
   `flatMapLatest`es over it, so switching the data source **rebinds the dashboard live**.
