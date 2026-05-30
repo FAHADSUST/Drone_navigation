@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.studio71.drone_nav.data.dji.DjiEnvironment
 import com.studio71.drone_nav.data.dji.SdkState
+import com.studio71.drone_nav.data.dji.SimulatorStatus
 import com.studio71.drone_nav.di.AppContainer
 import com.studio71.drone_nav.di.DataSource
 import com.studio71.drone_nav.di.ServiceLocator
@@ -19,6 +20,10 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     val source: StateFlow<DataSource> = container.dataSource
     val sdkState: StateFlow<SdkState> = container.sdkState
+
+    // On-aircraft simulator (Step 09).
+    val simulatorStatus: StateFlow<SimulatorStatus> = container.simulatorStatus
+    val simulatorAvailable: Boolean = container.isSimulatorControlAvailable
 
     private val messages = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = messages.asStateFlow()
@@ -36,6 +41,14 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
 
     fun select(dataSource: DataSource) {
         container.setDataSource(dataSource).onFailure { messages.value = it.message }
+    }
+
+    fun enableSimulator(latitude: Double, longitude: Double, satelliteCount: Int) {
+        container.enableSimulator(latitude, longitude, satelliteCount)
+    }
+
+    fun disableSimulator() {
+        container.disableSimulator()
     }
 
     fun dismissMessage() {

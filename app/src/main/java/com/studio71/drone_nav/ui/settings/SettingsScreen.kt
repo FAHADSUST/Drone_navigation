@@ -7,10 +7,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -21,7 +26,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,6 +71,7 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -92,6 +101,76 @@ fun SettingsScreen(
                     enabled = viewModel.isAvailable(candidate),
                     onClick = { viewModel.select(candidate) },
                 )
+            }
+
+            SimulatorSection(viewModel)
+        }
+    }
+}
+
+@Composable
+private fun SimulatorSection(viewModel: SettingsViewModel) {
+    val simStatus by viewModel.simulatorStatus.collectAsStateWithLifecycle()
+    Text("Aircraft simulator", style = MaterialTheme.typography.titleLarge)
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                "Runs on a real, connected aircraft — it simulates flight physics/GPS so the drone " +
+                    "won't take off. Different from mock mode (which needs no hardware).",
+                style = MaterialTheme.typography.bodySmall,
+            )
+
+            if (!viewModel.simulatorAvailable) {
+                Text(
+                    "Unavailable: requires the DJI SDK on an arm64 device with a connected aircraft.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            } else {
+                var lat by rememberSaveable { mutableStateOf("37.7749") }
+                var lon by rememberSaveable { mutableStateOf("-122.4194") }
+                var sats by rememberSaveable { mutableStateOf("12") }
+
+                OutlinedTextField(
+                    value = lat, onValueChange = { lat = it }, label = { Text("Start latitude") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = lon, onValueChange = { lon = it }, label = { Text("Start longitude") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = sats, onValueChange = { sats = it }, label = { Text("Satellite count") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                val status = simStatus.phase.name + (simStatus.message?.let { " — $it" } ?: "")
+                Text("Status: $status", style = MaterialTheme.typography.bodyMedium)
+
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(
+                        onClick = {
+                            val la = lat.toDoubleOrNull()
+                            val lo = lon.toDoubleOrNull()
+                            val sa = sats.toIntOrNull()
+                            if (la != null && lo != null && sa != null) {
+                                viewModel.enableSimulator(la, lo, sa)
+                            }
+                        },
+                        enabled = !simStatus.isActive && !simStatus.isBusy,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Enable") }
+                    OutlinedButton(
+                        onClick = { viewModel.disableSimulator() },
+                        enabled = simStatus.isActive && !simStatus.isBusy,
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Disable") }
+                }
             }
         }
     }

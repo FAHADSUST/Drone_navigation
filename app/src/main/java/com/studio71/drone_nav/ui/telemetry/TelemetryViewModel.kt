@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.studio71.drone_nav.data.dji.SdkState
+import com.studio71.drone_nav.data.dji.SimulatorStatus
 import com.studio71.drone_nav.di.DataSource
 import com.studio71.drone_nav.di.ServiceLocator
 import com.studio71.drone_nav.domain.DroneRepository
@@ -27,6 +28,7 @@ data class DashboardUiState(
     val connection: ConnectionState,
     val sdkState: SdkState,
     val activeSource: DataSource,
+    val simulatorStatus: SimulatorStatus,
     val message: String? = null,
 )
 
@@ -40,9 +42,13 @@ class TelemetryViewModel(
     private val activeRepository: StateFlow<DroneRepository>,
     private val sdkStateFlow: StateFlow<SdkState>,
     private val sourceFlow: StateFlow<DataSource>,
+    private val simulatorStatusFlow: StateFlow<SimulatorStatus>,
 ) : ViewModel() {
 
     private val messages = MutableStateFlow<String?>(null)
+
+    // Pre-combine the two DJI-status flows so the main combine stays within its 5-arg limit.
+    private val statuses = combine(sdkStateFlow, simulatorStatusFlow) { sdk, sim -> sdk to sim }
 
     private val baseState =
         activeRepository.flatMapLatest { repository ->
@@ -50,10 +56,11 @@ class TelemetryViewModel(
                 repository.telemetry,
                 repository.flightState,
                 repository.connection,
-                sdkStateFlow,
+                statuses,
                 sourceFlow,
-            ) { telemetry, flightState, connection, sdkState, source ->
-                DashboardUiState(telemetry, flightState, connection, sdkState, source)
+            ) { telemetry, flightState, connection, status, source ->
+                val (sdkState, simulatorStatus) = status
+                DashboardUiState(telemetry, flightState, connection, sdkState, source, simulatorStatus)
             }
         }
 
@@ -68,6 +75,7 @@ class TelemetryViewModel(
                     connection = ConnectionState.Disconnected,
                     sdkState = sdkStateFlow.value,
                     activeSource = sourceFlow.value,
+                    simulatorStatus = simulatorStatusFlow.value,
                 ),
             )
 
@@ -97,6 +105,7 @@ class TelemetryViewModel(
                 activeRepository = container.activeRepository,
                 sdkStateFlow = container.sdkState,
                 sourceFlow = container.dataSource,
+                simulatorStatusFlow = container.simulatorStatus,
             ) as T
         }
     }

@@ -138,7 +138,27 @@ TBD (Step 11): control modes (velocity vs angle, angular-velocity vs angle, velo
 
 ## Aircraft simulator
 
-TBD (Step 09).
+Implemented in `data/dji/DjiSimulatorController` (Step 09), wrapping `SimulatorManager`. Verified
+against 5.15.0 with `javap`.
+
+```kotlin
+val settings = InitializationSettings.createInstance(LocationCoordinate2D(lat, lon), satelliteCount)
+SimulatorManager.getInstance().enableSimulator(settings, object : CommonCallbacks.CompletionCallback {
+    override fun onSuccess() { /* enabled */ }
+    override fun onFailure(error: IDJIError) { /* error.description() */ }
+})
+SimulatorManager.getInstance().disableSimulator(callback)
+SimulatorManager.getInstance().isSimulatorEnabled          // Boolean
+SimulatorManager.getInstance().addSimulatorStateListener(SimulatorStatusListener { state -> })
+SimulatorManager.getInstance().removeSimulatorStateListener(listener)
+```
+
+**Mock vs simulator (the key distinction to be able to explain):**
+- **Mock mode** = *no hardware at all*; the app simulates the whole drone (`MockDroneRepository`).
+  Runs on any phone/emulator.
+- **Aircraft simulator** = *real, connected aircraft* whose firmware simulates flight physics/GPS so it
+  won't actually fly. Requires an arm64 device, the SDK registered, and a connected aircraft +
+  controller. Telemetry comes from the real aircraft via the Keys API.
 
 ---
 
@@ -160,6 +180,9 @@ TBD (Step 09).
 | `FlightControllerKey.KeyAircraftLocation3D/Velocity/Attitude/Altitude/GPSSatelliteCount/IsFlying/Connection` | 5.15.0 | `javap` of `FlightControllerKey` base `co_z` | Step 08 |
 | `BatteryKey.KeyChargeRemainingInPercent` | 5.15.0 | `javap` of `BatteryKey` base `co_s` | Step 08 |
 | `LocationCoordinate3D/Velocity3D/Attitude` getters; `KeyListener.onValueChange` | 5.15.0 | `javap` of value classes + `CommonCallbacks$KeyListener` | Step 08 |
+| `SimulatorManager` enable/disable/isSimulatorEnabled/addSimulatorStateListener | 5.15.0 | `javap dji.v5.manager.aircraft.simulator.SimulatorManager` | Step 09 |
+| `InitializationSettings.createInstance(LocationCoordinate2D, int)` | 5.15.0 | `javap` of `InitializationSettings` | Step 09 |
+| `SimulatorStatusListener.onUpdate(SimulatorState)`; `CompletionCallback.onSuccess/onFailure`; `LocationCoordinate2D(Double,Double)` | 5.15.0 | `javap` of each | Step 09 |
 
 Source repo (branch `master`): https://github.com/dji-sdk/Mobile-SDK-Android-V5
 

@@ -4,12 +4,15 @@ import android.app.Application
 import com.studio71.drone_nav.data.dji.DjiDroneRepository
 import com.studio71.drone_nav.data.dji.DjiEnvironment
 import com.studio71.drone_nav.data.dji.DjiSdkRegistrar
+import com.studio71.drone_nav.data.dji.DjiSimulatorController
 import com.studio71.drone_nav.data.dji.SdkState
+import com.studio71.drone_nav.data.dji.SimulatorStatus
 import com.studio71.drone_nav.data.mock.MockDroneRepository
 import com.studio71.drone_nav.domain.DroneRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -59,6 +62,28 @@ class AppContainer(private val application: Application) {
     /** Switch the active data source at runtime; persists on success. */
     fun setDataSource(source: DataSource): Result<Unit> =
         repositorySwitch.setSource(source).onSuccess { settingsStore.dataSource = source }
+
+    /**
+     * On-aircraft simulator control (Step 09). Only created when the DJI path is possible; null in
+     * mock-only runs. Wrapped in try/catch so it never crashes a keyless/emulator run.
+     */
+    private val simulatorController: DjiSimulatorController? =
+        if (DjiEnvironment.isDjiPossible()) runCatching { DjiSimulatorController() }.getOrNull() else null
+
+    /** Whether simulator control can be offered on this run. */
+    val isSimulatorControlAvailable: Boolean get() = simulatorController != null
+
+    /** Simulator status for the UI (constant Disabled when unavailable). */
+    val simulatorStatus: StateFlow<SimulatorStatus> =
+        simulatorController?.status ?: MutableStateFlow(SimulatorStatus())
+
+    fun enableSimulator(latitude: Double, longitude: Double, satelliteCount: Int) {
+        simulatorController?.enable(latitude, longitude, satelliteCount)
+    }
+
+    fun disableSimulator() {
+        simulatorController?.disable()
+    }
 
     /**
      * Attempt DJI registration only when it can actually work; otherwise record a visible

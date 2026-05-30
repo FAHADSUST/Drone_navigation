@@ -70,15 +70,20 @@ controller connect over USB while keeping the app installable on devices without
 ## 7. Enabling the on-aircraft simulator
 
 The MSDK simulator runs **on the aircraft**: it simulates flight physics, GPS and telemetry so the
-drone will not take off, but a real aircraft + controller must still be connected. TBD (Step 09).
+drone will not take off, but a real aircraft + controller must still be connected.
+
+In the app: **Settings → Aircraft simulator** → set a start latitude/longitude and satellite count →
+**Enable**. A green **SIMULATOR ACTIVE** banner appears on the dashboard while it runs; **Disable**
+turns it off. The controls only appear when the DJI SDK path is available (arm64 + key + aircraft).
 
 ## 8. Mock vs simulator vs real flight
 
 | Mode | Hardware needed | What is simulated |
 |---|---|---|
-| Mock | None | Everything (app-side model) |
-| Aircraft simulator | Real aircraft + RC | Flight physics/GPS on the aircraft |
-| Real flight | Real aircraft + RC | Nothing |
+| Mock | None (any phone/emulator) | Everything — the whole drone (`MockDroneRepository`) |
+| Aircraft simulator | Real aircraft + RC (arm64) | Flight physics/GPS **on the aircraft**; telemetry is real via Keys API |
+| Real flight | Real aircraft + RC (arm64) | Nothing |
 
-TBD — details in Step 09.
+**Mock ≠ simulator.** Mock needs no hardware and is for development/demos/tests. The simulator needs a
+real connected aircraft and is a crash-avoidance tool for testing real SDK control safely indoors.
 

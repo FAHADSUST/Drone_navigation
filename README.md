@@ -66,6 +66,7 @@ TBD — added in Step 15.
 | DJI registration + mock fallback | ✅ | TBD |
 | Runtime source switch + MOCK MODE indicator | ✅ (unit-tested) | n/a |
 | DJI telemetry via Keys API | ✅ (compiles, leak-free) | TBD (needs aircraft) |
+| Aircraft simulator control | ✅ | TBD (needs aircraft) |
 | Registration | TBD | TBD |
 | Takeoff / land | TBD | TBD |
 | Virtual stick control | TBD | TBD |

@@ -5,6 +5,16 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step 09 — Aircraft simulator control
+- `DjiSimulatorController` wraps MSDK V5 `SimulatorManager` (enable/disable with a start
+  location + satellite count, isEnabled, state listener), exposing an SDK-free `SimulatorStatus` flow.
+- Settings → "Aircraft simulator" section (lat/lon/satellite inputs + Enable/Disable), and a prominent
+  green **SIMULATOR ACTIVE** banner on the dashboard. Controls gated to DJI-capable runs.
+- Docs clearly distinguish mock (no hardware) from the on-aircraft simulator (real hardware, simulated
+  flight) in GLOSSARY/SETUP/DJI-SDK-NOTES. Every API verified against 5.15.0 with `javap`.
+- **Concept introduced:** the on-aircraft simulator — real aircraft, simulated flight physics; a
+  crash-avoidance tool distinct from mock mode.
+
 ## Step 08 — DJI telemetry via the Keys API
 - `DjiDroneRepository` subscribes `KeyManager` to the aircraft location/altitude/velocity/attitude,
   satellite-count, battery, is-flying and connection keys and maps each into the domain models.

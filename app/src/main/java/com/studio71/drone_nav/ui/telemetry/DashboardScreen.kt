@@ -80,6 +80,9 @@ fun DashboardScreen(
             if (state.activeSource == DataSource.MOCK) {
                 MockModeBanner()
             }
+            if (state.simulatorStatus.isActive) {
+                SimulatorActiveBanner()
+            }
             SdkNotice(state.sdkState)
             StatusBanner(state.connection, state.flightState)
             InstrumentsRow(state.telemetry)
@@ -102,6 +105,24 @@ private fun MockModeBanner() {
     ) {
         Text(
             "MOCK MODE — SIMULATED FLIGHT, NOT A REAL AIRCRAFT",
+            color = Color.White,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+        )
+    }
+}
+
+@Composable
+private fun SimulatorActiveBanner() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF00695C)),
+    ) {
+        Text(
+            "SIMULATOR ACTIVE — real aircraft, simulated flight",
             color = Color.White,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,

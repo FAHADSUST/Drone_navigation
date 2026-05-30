@@ -50,6 +50,14 @@ Driving the aircraft by sending stick inputs **programmatically** from the app, 
 moving the physical sticks on the remote controller. Modelled as `StickCommand(pitch, roll, yaw,
 throttle)`, normalised to [-1, 1]. The control *modes* are decided in Step 11.
 
+## Mock mode vs aircraft simulator
+Two different "not-really-flying" concepts, easy to confuse:
+- **Mock mode** — *no hardware at all*. The app itself simulates the drone (`MockDroneRepository`).
+  For development, demos and tests on any phone/emulator.
+- **Aircraft simulator** — a *real, connected aircraft* whose firmware simulates flight physics/GPS so
+  it won't take off. Requires arm64 + SDK + a connected aircraft; telemetry is real (Keys API). A
+  crash-avoidance tool, not a hardware-avoidance tool.
+
 ## Home point
 TBD — the recorded location used for Return-To-Home (Step 14).
 
