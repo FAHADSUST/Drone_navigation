@@ -3,6 +3,7 @@ package com.studio71.drone_nav.data.dji
 import android.util.Log
 import com.studio71.drone_nav.di.DisposableRepository
 import com.studio71.drone_nav.domain.DroneRepository
+import com.studio71.drone_nav.domain.FlightRules
 import com.studio71.drone_nav.domain.model.Altitude
 import com.studio71.drone_nav.domain.model.Attitude
 import com.studio71.drone_nav.domain.model.CommandError
@@ -18,12 +19,17 @@ import dji.sdk.keyvalue.key.DJIKey
 import dji.sdk.keyvalue.key.FlightControllerKey
 import dji.sdk.keyvalue.key.KeyTools
 import dji.sdk.keyvalue.value.common.Attitude as DjiAttitude
+import dji.sdk.keyvalue.value.common.EmptyMsg
 import dji.sdk.keyvalue.value.common.LocationCoordinate3D
 import dji.sdk.keyvalue.value.common.Velocity3D
+import dji.v5.common.callback.CommonCallbacks
+import dji.v5.common.error.IDJIError
 import dji.v5.manager.KeyManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 
 /**
  * Real MSDK V5 [DroneRepository] backed by the **Keys API**. The defining V5 pattern is that drone
@@ -48,6 +54,7 @@ class DjiDroneRepository : DroneRepository, DisposableRepository {
     @Volatile private var battery: Int = 0
     @Volatile private var flying: Boolean = false
     @Volatile private var connected: Boolean = false
+    @Volatile private var landing: Boolean = false
 
     private val _telemetry = MutableStateFlow(Telemetry.EMPTY)
     override val telemetry: StateFlow<Telemetry> = _telemetry.asStateFlow()
@@ -71,6 +78,7 @@ class DjiDroneRepository : DroneRepository, DisposableRepository {
         listen(KeyTools.createKey(BatteryKey.KeyChargeRemainingInPercent)) { battery = it ?: 0; emit() }
         listen(KeyTools.createKey(FlightControllerKey.KeyIsFlying)) { flying = it ?: false; updateStates() }
         listen(KeyTools.createKey(FlightControllerKey.KeyConnection)) { connected = it ?: false; updateStates() }
+        listen(KeyTools.createKey(FlightControllerKey.KeyIsInLandingMode)) { landing = it ?: false; updateStates() }
     }
 
     /** Subscribe a key with the shared holder; the callback delivers the new value. */
@@ -109,6 +117,7 @@ class DjiDroneRepository : DroneRepository, DisposableRepository {
         _connection.value = if (connected) ConnectionState.Connected else ConnectionState.Disconnected
         _flightState.value = when {
             !connected -> FlightState.Disconnected
+            landing -> FlightState.Landing
             flying -> FlightState.Flying
             else -> FlightState.Ready
         }
@@ -121,10 +130,48 @@ class DjiDroneRepository : DroneRepository, DisposableRepository {
             .onFailure { Log.w(TAG, "cancelListen failed", it) }
     }
 
-    // --- Commands: implemented in Steps 10 (takeoff/land) and 11 (virtual stick). ---
+    // --- Commands ---
 
-    override suspend fun takeOff(): CommandResult = notYet("takeOff")
-    override suspend fun land(): CommandResult = notYet("land")
+    override suspend fun takeOff(): CommandResult {
+        if (!connected) return CommandResult.failure(CommandError.NotConnected, "No aircraft connected")
+        FlightRules.takeOffViolation(_flightState.value)?.let { return it }
+        return performEmptyAction(KeyTools.createKey(FlightControllerKey.KeyStartTakeoff), "Take off")
+    }
+
+    override suspend fun land(): CommandResult {
+        FlightRules.landViolation(_flightState.value)?.let { return it }
+        return performEmptyAction(KeyTools.createKey(FlightControllerKey.KeyStartAutoLanding), "Land")
+    }
+
+    /** Bridge a DJI one-shot action key to a suspend function returning a [CommandResult]. */
+    private suspend fun performEmptyAction(
+        actionKey: DJIKey.ActionKey<EmptyMsg, EmptyMsg>,
+        label: String,
+    ): CommandResult = suspendCancellableCoroutine { cont ->
+        runCatching {
+            KeyManager.getInstance().performAction(
+                actionKey,
+                object : CommonCallbacks.CompletionCallbackWithParam<EmptyMsg> {
+                    override fun onSuccess(t: EmptyMsg?) {
+                        if (cont.isActive) cont.resume(CommandResult.Success)
+                    }
+
+                    override fun onFailure(error: IDJIError) {
+                        if (cont.isActive) {
+                            cont.resume(CommandResult.failure(CommandError.SdkError, "$label failed: ${error.description()}"))
+                        }
+                    }
+                },
+            )
+        }.onFailure {
+            if (cont.isActive) {
+                cont.resume(CommandResult.failure(CommandError.SdkError, "$label failed: ${it.message}"))
+            }
+        }
+    }
+
+    // --- Virtual stick: implemented in Step 11. ---
+
     override suspend fun enableVirtualStick(): CommandResult = notYet("enableVirtualStick")
     override suspend fun disableVirtualStick(): CommandResult = notYet("disableVirtualStick")
     override suspend fun sendStick(command: StickCommand): CommandResult = notYet("sendStick")

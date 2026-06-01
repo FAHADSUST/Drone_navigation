@@ -126,7 +126,22 @@ Notes:
 
 ## Action commands (takeoff / land)
 
-TBD (Step 10).
+Implemented in `DjiDroneRepository` (Step 10) via the Keys API's *action* keys. Verified against 5.15.0.
+
+```kotlin
+val key = KeyTools.createKey(FlightControllerKey.KeyStartTakeoff)   // ActionKey<EmptyMsg, EmptyMsg>
+KeyManager.getInstance().performAction(key, object : CommonCallbacks.CompletionCallbackWithParam<EmptyMsg> {
+    override fun onSuccess(t: EmptyMsg?) { /* Success */ }
+    override fun onFailure(error: IDJIError) { /* error.description() */ }
+})
+```
+
+- Take off: `FlightControllerKey.KeyStartTakeoff`; land: `FlightControllerKey.KeyStartAutoLanding`
+  (both `DJIActionKeyInfo<EmptyMsg, EmptyMsg>`).
+- `performAction` is async; bridged to a `suspend` command with `suspendCancellableCoroutine`.
+- Guarded by the domain `FlightRules` state machine (shared with the mock) so invalid transitions are
+  rejected *before* touching the SDK; failures surface as user-visible snackbar messages.
+- `FlightControllerKey.KeyIsInLandingMode` (Boolean) drives the `Landing` state.
 
 ## Virtual stick
 
@@ -183,6 +198,8 @@ SimulatorManager.getInstance().removeSimulatorStateListener(listener)
 | `SimulatorManager` enable/disable/isSimulatorEnabled/addSimulatorStateListener | 5.15.0 | `javap dji.v5.manager.aircraft.simulator.SimulatorManager` | Step 09 |
 | `InitializationSettings.createInstance(LocationCoordinate2D, int)` | 5.15.0 | `javap` of `InitializationSettings` | Step 09 |
 | `SimulatorStatusListener.onUpdate(SimulatorState)`; `CompletionCallback.onSuccess/onFailure`; `LocationCoordinate2D(Double,Double)` | 5.15.0 | `javap` of each | Step 09 |
+| `FlightControllerKey.KeyStartTakeoff/KeyStartAutoLanding/KeyIsInLandingMode` | 5.15.0 | `javap` of `FlightControllerKey` base `co_z` | Step 10 |
+| `KeyManager.performAction(ActionKey<?,R>, CompletionCallbackWithParam<R>)`; `EmptyMsg` | 5.15.0 | `javap` of `KeyManager` / `CommonCallbacks$CompletionCallbackWithParam` | Step 10 |
 
 Source repo (branch `master`): https://github.com/dji-sdk/Mobile-SDK-Android-V5
 

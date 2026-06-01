@@ -1,6 +1,7 @@
 package com.studio71.drone_nav.data.mock
 
 import com.studio71.drone_nav.domain.DroneRepository
+import com.studio71.drone_nav.domain.FlightRules
 import com.studio71.drone_nav.domain.model.Altitude
 import com.studio71.drone_nav.domain.model.Attitude
 import com.studio71.drone_nav.domain.model.CommandError
@@ -155,27 +156,15 @@ class MockDroneRepository(
         if (_connection.value != ConnectionState.Connected) {
             return CommandResult.failure(CommandError.NotConnected, "No aircraft connected")
         }
-        return when (_flightState.value) {
-            FlightState.Ready, FlightState.Landed -> {
-                _flightState.value = FlightState.TakingOff
-                CommandResult.Success
-            }
-            else -> CommandResult.failure(
-                CommandError.InvalidState,
-                "Cannot take off while ${_flightState.value}",
-            )
-        }
+        FlightRules.takeOffViolation(_flightState.value)?.let { return it }
+        _flightState.value = FlightState.TakingOff
+        return CommandResult.Success
     }
 
-    override suspend fun land(): CommandResult = when (_flightState.value) {
-        FlightState.Flying, FlightState.TakingOff -> {
-            _flightState.value = FlightState.Landing
-            CommandResult.Success
-        }
-        else -> CommandResult.failure(
-            CommandError.InvalidState,
-            "Cannot land while ${_flightState.value}",
-        )
+    override suspend fun land(): CommandResult {
+        FlightRules.landViolation(_flightState.value)?.let { return it }
+        _flightState.value = FlightState.Landing
+        return CommandResult.Success
     }
 
     override suspend fun enableVirtualStick(): CommandResult {

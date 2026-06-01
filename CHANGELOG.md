@@ -5,6 +5,17 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step 10 — Takeoff and landing
+- New domain `FlightRules` state machine (canTakeOff/canLand + violation helpers), unit-tested and used
+  by **both** the mock and DJI repos so invalid transitions are impossible regardless of backend.
+- `DjiDroneRepository.takeOff()/land()` are one-shot action commands via
+  `KeyManager.performAction(KeyStartTakeoff / KeyStartAutoLanding)`, bridged to `suspend` with
+  `suspendCancellableCoroutine`; `KeyIsInLandingMode` drives the `Landing` state. Failures surface as
+  snackbar messages — never silent.
+- Mock refactored to use the same `FlightRules` guards. Verified all keys/callbacks against 5.15.0.
+- **Concept introduced:** guarding real flight commands with a state machine; DJI takeoff/land are
+  *action keys* performed through the same Keys API.
+
 ## Step 09 — Aircraft simulator control
 - `DjiSimulatorController` wraps MSDK V5 `SimulatorManager` (enable/disable with a start
   location + satellite count, isEnabled, state listener), exposing an SDK-free `SimulatorStatus` flow.
