@@ -38,7 +38,7 @@ class AppContainer(private val application: Application) {
     /** THE switch point: builds the concrete repository for a source. */
     private fun createRepository(source: DataSource): DroneRepository = when (source) {
         DataSource.MOCK -> MockDroneRepository(appScope)
-        DataSource.DJI -> DjiDroneRepository()
+        DataSource.DJI -> DjiDroneRepository(appScope)
     }
 
     /** Whether a source can actually be used on this run (guards the switch so it never crashes). */

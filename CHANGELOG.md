@@ -5,6 +5,17 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step 11 — Virtual stick control
+- `DjiDroneRepository` enables advanced virtual stick and pushes `VirtualStickFlightControlParam` at a
+  fixed ~15 Hz from one dedicated coroutine; on release/`dispose()` it zeroes the sticks and disables
+  control (holds position, no runaway sender).
+- **Control modes chosen & documented:** roll/pitch = VELOCITY, yaw = ANGULAR_VELOCITY, vertical =
+  VELOCITY, BODY frame — so neutral means hover and velocity maps to Step 13.
+- New `ui/control/`: two self-centring on-screen `Joystick`s (yaw/throttle + roll/pitch) and discrete
+  Move/Rotate pulse buttons; a third in-app screen reachable from the dashboard. Works on the mock too.
+- All virtual-stick APIs/enums verified against 5.15.0 via `javap`.
+- **Concept introduced:** virtual stick and its control modes (velocity vs angle, etc.).
+
 ## Step 10 — Takeoff and landing
 - New domain `FlightRules` state machine (canTakeOff/canLand + violation helpers), unit-tested and used
   by **both** the mock and DJI repos so invalid transitions are impossible regardless of backend.

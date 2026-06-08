@@ -8,9 +8,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.studio71.drone_nav.ui.control.ControlScreen
 import com.studio71.drone_nav.ui.settings.SettingsScreen
 import com.studio71.drone_nav.ui.telemetry.DashboardScreen
 import com.studio71.drone_nav.ui.theme.DroneNavTheme
+
+private enum class Screen { Dashboard, Settings, Control }
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -19,11 +22,14 @@ class MainActivity : ComponentActivity() {
         setContent {
             DroneNavTheme {
                 // Lightweight in-app navigation for the prototype (no nav library needed).
-                var showSettings by rememberSaveable { mutableStateOf(false) }
-                if (showSettings) {
-                    SettingsScreen(onBack = { showSettings = false })
-                } else {
-                    DashboardScreen(onOpenSettings = { showSettings = true })
+                var screen by rememberSaveable { mutableStateOf(Screen.Dashboard) }
+                when (screen) {
+                    Screen.Dashboard -> DashboardScreen(
+                        onOpenSettings = { screen = Screen.Settings },
+                        onOpenControls = { screen = Screen.Control },
+                    )
+                    Screen.Settings -> SettingsScreen(onBack = { screen = Screen.Dashboard })
+                    Screen.Control -> ControlScreen(onBack = { screen = Screen.Dashboard })
                 }
             }
         }

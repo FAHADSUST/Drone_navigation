@@ -22,12 +22,23 @@ import dji.sdk.keyvalue.value.common.Attitude as DjiAttitude
 import dji.sdk.keyvalue.value.common.EmptyMsg
 import dji.sdk.keyvalue.value.common.LocationCoordinate3D
 import dji.sdk.keyvalue.value.common.Velocity3D
+import dji.sdk.keyvalue.value.flightcontroller.FlightCoordinateSystem
+import dji.sdk.keyvalue.value.flightcontroller.RollPitchControlMode
+import dji.sdk.keyvalue.value.flightcontroller.VerticalControlMode
+import dji.sdk.keyvalue.value.flightcontroller.VirtualStickFlightControlParam
+import dji.sdk.keyvalue.value.flightcontroller.YawControlMode
 import dji.v5.common.callback.CommonCallbacks
 import dji.v5.common.error.IDJIError
 import dji.v5.manager.KeyManager
+import dji.v5.manager.aircraft.virtualstick.VirtualStickManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -39,11 +50,19 @@ import kotlin.coroutines.resume
  * lets us release every subscription with one `cancelListen(holder)` on [dispose] — leak-free.
  *
  * Confined to `data/dji/`: this is the only place (with the registrar) that imports `dji.v5.*`.
- * Commands (takeoff/land, virtual stick) are added in Steps 10–11; here they return a clear failure.
+ *
+ * @param scope long-lived scope used for the fixed-cadence virtual-stick sender (Step 11).
  */
-class DjiDroneRepository : DroneRepository, DisposableRepository {
+class DjiDroneRepository(
+    private val scope: CoroutineScope,
+) : DroneRepository, DisposableRepository {
 
     private val holder = Any()
+
+    // --- Virtual-stick state (Step 11) ---
+    @Volatile private var virtualStickEnabled: Boolean = false
+    @Volatile private var latestStick: StickCommand = StickCommand.NEUTRAL
+    private var cadenceJob: Job? = null
 
     // Latest raw values, combined into Telemetry on every change.
     @Volatile private var location: LocationCoordinate3D? = null
@@ -125,7 +144,9 @@ class DjiDroneRepository : DroneRepository, DisposableRepository {
     }
 
     override fun dispose() {
-        // One call releases every subscription registered with this holder — no leaked listeners.
+        // Release control and every subscription — no leaked listeners or runaway stick sender.
+        stopCadence()
+        virtualStickEnabled = false
         runCatching { KeyManager.getInstance().cancelListen(holder) }
             .onFailure { Log.w(TAG, "cancelListen failed", it) }
     }
@@ -170,17 +191,106 @@ class DjiDroneRepository : DroneRepository, DisposableRepository {
         }
     }
 
-    // --- Virtual stick: implemented in Step 11. ---
+    // --- Virtual stick (Step 11) ---
+    //
+    // Chosen control modes (advanced virtual stick):
+    //   roll/pitch = VELOCITY (m/s), yaw = ANGULAR_VELOCITY (deg/s), vertical = VELOCITY (m/s),
+    //   coordinate = BODY (pitch=forward, roll=right, relative to the aircraft heading).
+    // Rationale: neutral sticks => zero velocity => the aircraft holds position (safe on release),
+    // and velocity maps cleanly to the mission controller in Step 13.
 
-    override suspend fun enableVirtualStick(): CommandResult = notYet("enableVirtualStick")
-    override suspend fun disableVirtualStick(): CommandResult = notYet("disableVirtualStick")
-    override suspend fun sendStick(command: StickCommand): CommandResult = notYet("sendStick")
+    override suspend fun enableVirtualStick(): CommandResult {
+        if (!connected) return CommandResult.failure(CommandError.NotConnected, "No aircraft connected")
+        return suspendCancellableCoroutine { cont ->
+            runCatching {
+                VirtualStickManager.getInstance().setVirtualStickAdvancedModeEnabled(true)
+                VirtualStickManager.getInstance().enableVirtualStick(object : CommonCallbacks.CompletionCallback {
+                    override fun onSuccess() {
+                        virtualStickEnabled = true
+                        latestStick = StickCommand.NEUTRAL
+                        startCadence()
+                        if (cont.isActive) cont.resume(CommandResult.Success)
+                    }
 
-    private fun notYet(action: String): CommandResult =
-        CommandResult.failure(CommandError.Unknown, "$action is not implemented for DJI yet")
+                    override fun onFailure(error: IDJIError) {
+                        if (cont.isActive) {
+                            cont.resume(CommandResult.failure(CommandError.SdkError, "Enable virtual stick failed: ${error.description()}"))
+                        }
+                    }
+                })
+            }.onFailure {
+                if (cont.isActive) cont.resume(CommandResult.failure(CommandError.SdkError, "Enable virtual stick failed: ${it.message}"))
+            }
+        }
+    }
+
+    override suspend fun disableVirtualStick(): CommandResult {
+        stopCadence()
+        latestStick = StickCommand.NEUTRAL
+        runCatching { VirtualStickManager.getInstance().sendVirtualStickAdvancedParam(buildParam(StickCommand.NEUTRAL)) }
+        return suspendCancellableCoroutine { cont ->
+            runCatching {
+                VirtualStickManager.getInstance().disableVirtualStick(object : CommonCallbacks.CompletionCallback {
+                    override fun onSuccess() {
+                        virtualStickEnabled = false
+                        runCatching { VirtualStickManager.getInstance().setVirtualStickAdvancedModeEnabled(false) }
+                        if (cont.isActive) cont.resume(CommandResult.Success)
+                    }
+
+                    override fun onFailure(error: IDJIError) {
+                        if (cont.isActive) {
+                            cont.resume(CommandResult.failure(CommandError.SdkError, "Disable virtual stick failed: ${error.description()}"))
+                        }
+                    }
+                })
+            }.onFailure {
+                if (cont.isActive) cont.resume(CommandResult.failure(CommandError.SdkError, "Disable virtual stick failed: ${it.message}"))
+            }
+        }
+    }
+
+    override suspend fun sendStick(command: StickCommand): CommandResult {
+        if (!virtualStickEnabled) {
+            return CommandResult.failure(CommandError.VirtualStickNotEnabled, "Enable virtual stick first")
+        }
+        latestStick = command // the cadence loop pushes it to the aircraft
+        return CommandResult.Success
+    }
+
+    /** Push the latest stick command to the aircraft at a fixed ~15 Hz cadence from one coroutine. */
+    private fun startCadence() {
+        stopCadence()
+        cadenceJob = scope.launch {
+            while (isActive && virtualStickEnabled) {
+                runCatching { VirtualStickManager.getInstance().sendVirtualStickAdvancedParam(buildParam(latestStick)) }
+                delay(CADENCE_MILLIS)
+            }
+        }
+    }
+
+    private fun stopCadence() {
+        cadenceJob?.cancel()
+        cadenceJob = null
+    }
+
+    private fun buildParam(stick: StickCommand): VirtualStickFlightControlParam =
+        VirtualStickFlightControlParam().apply {
+            rollPitchControlMode = RollPitchControlMode.VELOCITY
+            yawControlMode = YawControlMode.ANGULAR_VELOCITY
+            verticalControlMode = VerticalControlMode.VELOCITY
+            rollPitchCoordinateSystem = FlightCoordinateSystem.BODY
+            pitch = stick.pitch * MAX_HORIZONTAL_SPEED   // forward (+)
+            roll = stick.roll * MAX_HORIZONTAL_SPEED     // right (+)
+            yaw = stick.yaw * MAX_YAW_RATE               // clockwise (+), deg/s
+            verticalThrottle = stick.throttle * MAX_VERTICAL_SPEED // up (+)
+        }
 
     private companion object {
         const val TAG = "DjiDroneRepository"
+        const val CADENCE_MILLIS = 66L            // ~15 Hz
+        const val MAX_HORIZONTAL_SPEED = 10.0     // m/s at full stick
+        const val MAX_VERTICAL_SPEED = 4.0        // m/s at full throttle
+        const val MAX_YAW_RATE = 100.0            // deg/s at full yaw
     }
 }
 

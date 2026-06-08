@@ -48,7 +48,9 @@ A single target location a mission flies to: latitude, longitude and target alti
 ## Virtual stick
 Driving the aircraft by sending stick inputs **programmatically** from the app, instead of a human
 moving the physical sticks on the remote controller. Modelled as `StickCommand(pitch, roll, yaw,
-throttle)`, normalised to [-1, 1]. The control *modes* are decided in Step 11.
+throttle)`, normalised to [-1, 1]. **Control modes** (chosen in Step 11): roll/pitch and vertical are
+*velocity* (m/s), yaw is *angular velocity* (deg/s), in the *body* frame — so releasing to neutral
+means zero velocity and the aircraft hovers.
 
 ## Mock mode vs aircraft simulator
 Two different "not-really-flying" concepts, easy to confuse:

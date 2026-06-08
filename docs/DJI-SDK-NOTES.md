@@ -145,11 +145,39 @@ KeyManager.getInstance().performAction(key, object : CommonCallbacks.CompletionC
 
 ## Virtual stick
 
-TBD (Step 11): control modes (velocity vs angle, angular-velocity vs angle, velocity vs position).
+Implemented in `DjiDroneRepository` (Step 11) + `ui/control/`. Verified against 5.15.0.
 
-**Verified import paths:** `dji.v5.manager.aircraft.virtualstick.VirtualStickManager` (+
-`IVirtualStickManager`, `Stick`, `VirtualStickState`),
-`dji.sdk.keyvalue.value.flightcontroller.VirtualStickFlightControlParam`.
+```kotlin
+VirtualStickManager.getInstance().setVirtualStickAdvancedModeEnabled(true)
+VirtualStickManager.getInstance().enableVirtualStick(completionCallback)
+// at ~15 Hz from one coroutine:
+val p = VirtualStickFlightControlParam().apply {
+    rollPitchControlMode = RollPitchControlMode.VELOCITY
+    yawControlMode = YawControlMode.ANGULAR_VELOCITY
+    verticalControlMode = VerticalControlMode.VELOCITY
+    rollPitchCoordinateSystem = FlightCoordinateSystem.BODY
+    pitch = fwd_mps; roll = right_mps; yaw = yawRate_dps; verticalThrottle = up_mps
+}
+VirtualStickManager.getInstance().sendVirtualStickAdvancedParam(p)
+VirtualStickManager.getInstance().disableVirtualStick(completionCallback)
+```
+
+### Control modes — options and the choice
+
+| Axis | Options (enum) | Chosen | Why |
+|---|---|---|---|
+| roll/pitch | `RollPitchControlMode`: `ANGLE` / `VELOCITY` / `POSITION` | **VELOCITY** (m/s) | neutral = 0 velocity = hover; velocity maps to the Step 13 mission controller |
+| yaw | `YawControlMode`: `ANGLE` / `ANGULAR_VELOCITY` | **ANGULAR_VELOCITY** (deg/s) | neutral = stop rotating; intuitive "rotate at a rate" |
+| vertical | `VerticalControlMode`: `VELOCITY` / `POSITION` | **VELOCITY** (m/s) | neutral = hold altitude |
+| frame | `FlightCoordinateSystem`: `GROUND` / `BODY` | **BODY** | pitch=forward, roll=right relative to heading — matches `StickCommand` and on-screen joysticks |
+
+**Cadence / safety:** advanced-mode params are pushed at a fixed ~15 Hz from one dedicated coroutine.
+On release / screen stop / `dispose()`, the sticks are zeroed and control is released (mode disabled),
+so the aircraft holds position and there's no runaway sender. `StickCommand` axes ([-1,1]) are scaled
+to `MAX_HORIZONTAL_SPEED`/`MAX_VERTICAL_SPEED`/`MAX_YAW_RATE`.
+
+> The same `sendStick` path drives the mock, so the joysticks move the simulated drone with no hardware.
+> Exact pitch/roll/yaw sign conventions may need calibration on a real aircraft.
 
 ## Aircraft simulator
 
@@ -200,6 +228,8 @@ SimulatorManager.getInstance().removeSimulatorStateListener(listener)
 | `SimulatorStatusListener.onUpdate(SimulatorState)`; `CompletionCallback.onSuccess/onFailure`; `LocationCoordinate2D(Double,Double)` | 5.15.0 | `javap` of each | Step 09 |
 | `FlightControllerKey.KeyStartTakeoff/KeyStartAutoLanding/KeyIsInLandingMode` | 5.15.0 | `javap` of `FlightControllerKey` base `co_z` | Step 10 |
 | `KeyManager.performAction(ActionKey<?,R>, CompletionCallbackWithParam<R>)`; `EmptyMsg` | 5.15.0 | `javap` of `KeyManager` / `CommonCallbacks$CompletionCallbackWithParam` | Step 10 |
+| `VirtualStickManager` enable/disable/advancedMode/sendVirtualStickAdvancedParam/getLeft-RightStick | 5.15.0 | `javap dji.v5.manager.aircraft.virtualstick.VirtualStickManager` / `IStick` | Step 11 |
+| `VirtualStickFlightControlParam` setters + `RollPitchControlMode/YawControlMode/VerticalControlMode/FlightCoordinateSystem` enums | 5.15.0 | `javap` of param + each enum | Step 11 |
 
 Source repo (branch `master`): https://github.com/dji-sdk/Mobile-SDK-Android-V5
 
