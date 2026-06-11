@@ -5,6 +5,17 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step 12 — Mission planner (Google Maps)
+- Added `domain/MissionMath` (haversine leg distance, total distance, estimated duration) with 8
+  unit tests against known coordinate pairs.
+- Added `ui/planner/`: Google Maps planner where tapping adds waypoints, polylines draw the path,
+  each waypoint has editable altitude, rows are draggable to reorder, and rows can be deleted.
+- Added local JSON persistence (`data/mission/MissionStore`) with Save/Load by mission name.
+- Added Google Maps API key plumbing (`GMAP_API_KEY` in `local.properties` → manifest placeholder),
+  while keeping the app runnable when the key is missing (blank tiles + visible notice).
+- **Concept introduced:** coordinates and mission geometry — WGS84 lat/lon storage plus haversine
+  distance in the domain; planner UI maps that geometry into leg/total/duration feedback.
+
 ## Step 11 — Virtual stick control
 - `DjiDroneRepository` enables advanced virtual stick and pushes `VirtualStickFlightControlParam` at a
   fixed ~15 Hz from one dedicated coroutine; on release/`dispose()` it zeroes the sticks and disables

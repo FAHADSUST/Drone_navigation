@@ -11,3 +11,7 @@ sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk
 # Leave empty to run in mock-only mode.
 DRONE_DJI_API_KEY=
 
+# Google Maps SDK key for the mission planner (Step 12). Obtain from Google Cloud Console.
+# Leave empty to build/run; the map will just show blank tiles until a key is provided.
+GMAP_API_KEY=
+

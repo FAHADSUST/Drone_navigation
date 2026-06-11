@@ -47,6 +47,12 @@
             android:name="com.dji.sdk.API_KEY"
             android:value="${DJI_API_KEY}" />
 
+        <!-- Google Maps key for the mission planner (Step 12). From git-ignored local.properties;
+             empty is fine — the app runs, the map just shows blank tiles. -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="${GMAP_API_KEY}" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -70,5 +70,10 @@ TBD — a virtual boundary the aircraft is not allowed to cross (Step 14).
 TBD — automatic protective behaviour, e.g. on signal loss (Step 14).
 
 ## WGS84 lat/lon vs projected metres
-TBD — coordinate systems for the mission planner (Step 12).
+Mission waypoints are stored as **WGS84 latitude/longitude** (degrees on a curved Earth). Great-circle
+distance (haversine) is computed directly from those angles.
+
+For local control and physics, it's often easier to use **projected local metres** (e.g. North/East in
+a tangent plane). That's what the mock does internally. Converting lat/lon → metres is only accurate
+over short distances, which is fine for small drone missions but not for large-scale mapping.
 

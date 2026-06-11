@@ -47,6 +47,7 @@ import java.util.Locale
 fun DashboardScreen(
     onOpenSettings: () -> Unit,
     onOpenControls: () -> Unit,
+    onOpenPlanner: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TelemetryViewModel = viewModel(factory = TelemetryViewModel.Factory),
 ) {
@@ -66,6 +67,7 @@ fun DashboardScreen(
             TopAppBar(
                 title = { Text("Drone Nav") },
                 actions = {
+                    TextButton(onClick = onOpenPlanner) { Text("Planner") }
                     TextButton(onClick = onOpenControls) { Text("Controls") }
                     TextButton(onClick = onOpenSettings) { Text("Settings") }
                 },

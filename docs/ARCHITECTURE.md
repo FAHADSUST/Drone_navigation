@@ -51,12 +51,16 @@ what keeps the domain unit-testable off-device and makes the mock possible.
 - **`:domain`** (pure Kotlin/JVM) — `com.studio71.drone_nav.domain`
   - `model/` — value types: `GpsFix`, `Altitude`, `Attitude`, `Velocity`, `Telemetry`, `FlightState`,
     `ConnectionState`, `Waypoint`, `Mission`, `StickCommand`, `CommandResult`/`CommandError`.
+  - `MissionMath` — haversine leg/total distance + duration estimate (unit-tested).
   - `DroneRepository` — the single interface all state/commands flow through.
 - **`:app`** (Android) — `com.studio71.drone_nav`
   - `MainActivity`, `DroneNavApp` (DI init), `ui/` (Compose + theme).
   - `ui/telemetry/` — `TelemetryViewModel`, `DashboardScreen`, `AttitudeIndicator` (artificial
     horizon + compass).
-  - `data/mock/` — `MockDroneRepository`. `di/` — `ServiceLocator`/`AppContainer`.
+  - `ui/control/` — virtual-stick controls (joysticks + pulses).
+  - `ui/planner/` — map planner + waypoint editor + mission stats.
+  - `data/mock/` — `MockDroneRepository`; `data/mission/` — local JSON `MissionStore`.
+  - `di/` — `ServiceLocator`/`AppContainer`.
   - `data/dji/` added in Steps 06–08.
 
 `:app` depends on `:domain` (never the reverse).

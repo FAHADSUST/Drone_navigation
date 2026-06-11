@@ -14,6 +14,7 @@ val localProperties = Properties().apply {
     if (file.exists()) file.inputStream().use { load(it) }
 }
 val djiApiKey: String = localProperties.getProperty("DRONE_DJI_API_KEY").orEmpty()
+val googleMapsApiKey: String = localProperties.getProperty("GMAP_API_KEY").orEmpty()
 
 android {
     namespace = "com.studio71.drone_nav"
@@ -44,6 +45,11 @@ android {
         manifestPlaceholders["DJI_API_KEY"] = djiApiKey
         // Also surfaced to code so the registrar (Step 06) can detect the "no key" case.
         buildConfigField("String", "DJI_API_KEY", "\"$djiApiKey\"")
+
+        // Google Maps key -> manifest placeholder `${GMAP_API_KEY}` (Step 12). Empty is valid: the app
+        // builds and runs, the map just shows blank tiles until a key is provided.
+        manifestPlaceholders["GMAP_API_KEY"] = googleMapsApiKey
+        buildConfigField("String", "GMAP_API_KEY", "\"$googleMapsApiKey\"")
     }
 
     buildTypes {
@@ -132,6 +138,7 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
+    implementation(libs.maps.compose)
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
 

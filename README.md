@@ -3,7 +3,7 @@
 A portfolio-grade Android prototype for planning and flying DJI drone missions, built to be
 **fully runnable, demoable, and testable with zero drone hardware**.
 
-> **Status:** 🚧 Under construction — Step 00 (repository skeleton). See `CHANGELOG.md` for progress.
+> **Status:** 🚧 Under construction — through Step 12 (mission planner).
 
 ---
 
@@ -32,7 +32,7 @@ settings screen.
 
 ```bash
 git clone <this-repo>
-cp local.properties.example local.properties   # set sdk.dir; DRONE_DJI_API_KEY can stay blank
+cp local.properties.example local.properties   # set sdk.dir; keys can stay blank for mock mode
 ./gradlew :app:assembleDebug                    # or open in Android Studio and Run
 ```
 
@@ -59,7 +59,7 @@ TBD — added in Step 15.
 | Feature | Mock | Hardware verified |
 |---|---|---|
 | Compose skeleton | ✅ | n/a |
-| DJI SDK wired (build only) | ✅ | n/a |
+| DJI SDK wired (build survives SDK) | ✅ | n/a |
 | Domain layer + `DroneRepository` | ✅ (unit-tested) | n/a |
 | Mock drone + DI switch point | ✅ (unit-tested) | n/a |
 | Telemetry dashboard | ✅ | TBD |
@@ -67,12 +67,9 @@ TBD — added in Step 15.
 | Runtime source switch + MOCK MODE indicator | ✅ (unit-tested) | n/a |
 | DJI telemetry via Keys API | ✅ (compiles, leak-free) | TBD (needs aircraft) |
 | Aircraft simulator control | ✅ | TBD (needs aircraft) |
-| Takeoff / land (state-machine guarded) | ✅ (unit-tested rules) | TBD (needs aircraft) |
+| Takeoff / land (state-machine guarded) | ✅ (rules unit-tested) | TBD (needs aircraft) |
 | Virtual stick control (joysticks) | ✅ (works on mock) | TBD (needs aircraft) |
-| Registration | TBD | TBD |
-| Takeoff / land | TBD | TBD |
-| Virtual stick control | TBD | TBD |
-| Mission planner (maps) | TBD | TBD |
+| Mission planner (map + persistence + mission math) | ✅ (domain math unit-tested) | n/a |
 | Mission execution | TBD | TBD |
 | Safety layer | TBD | TBD |
 

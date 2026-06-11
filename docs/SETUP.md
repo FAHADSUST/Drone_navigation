@@ -29,14 +29,25 @@ The app builds and runs entirely on the mock repository; `DRONE_DJI_API_KEY` may
 The key is injected into the manifest at build time via the `${DJI_API_KEY}` placeholder on the
 `com.dji.sdk.API_KEY` meta-data, and mirrored to `BuildConfig.DJI_API_KEY`.
 
+## 3b. Getting a Google Maps key (mission planner)
+
+1. Create/select a Google Cloud project.
+2. Enable **Maps SDK for Android**.
+3. Create an API key restricted to your Android app's package/SHA-1.
+4. Put it in `GMAP_API_KEY` in `local.properties`.
+
 ## 4. `local.properties`
 
 Copy `local.properties.example` to `local.properties` and set:
 
 - `sdk.dir` — your Android SDK path.
 - `DRONE_DJI_API_KEY` — your DJI app key (leave blank for mock-only mode).
+- `GMAP_API_KEY` — Google Maps Android SDK key for the mission planner (Step 12).
 
 `local.properties` is git-ignored; never commit it.
+
+If `GMAP_API_KEY` is empty, the app still builds/runs and mission planning still works, but map tiles
+are blank.
 
 ## 5. Device requirements (DJI mode)
 

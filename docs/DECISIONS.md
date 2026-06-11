@@ -44,5 +44,17 @@ Short architecture decision records. One entry per significant choice:
 - **Status:** TBD (Step 13).
 - **Decision:** TBD.
 
+## ADR-0005 — Mission planner data model and persistence
+
+- **Status:** Accepted (Step 12).
+- **Decision:** Store missions as WGS84 waypoint lists (`Mission`/`Waypoint`) and compute distances in
+  `domain/` with haversine (`MissionMath`). Persist missions as local JSON (`MissionStore`) keyed by
+  mission name in app-private storage.
+- **Alternatives considered:** Use projected local metres everywhere; use Room/SQL; use kotlinx
+  serialization plugin across modules.
+- **Rationale:** WGS84 lat/lon is the native coordinate language of maps and DJI telemetry, so it keeps
+  planner data interoperable. Haversine in `domain/` is deterministic and unit-testable. A simple JSON
+  file keeps step-12 scope small and inspectable while still proving save/load behavior end-to-end.
+
 <!-- Add new ADRs above this line -->
 

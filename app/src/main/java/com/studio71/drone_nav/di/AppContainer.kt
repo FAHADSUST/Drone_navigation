@@ -8,6 +8,7 @@ import com.studio71.drone_nav.data.dji.DjiSimulatorController
 import com.studio71.drone_nav.data.dji.SdkState
 import com.studio71.drone_nav.data.dji.SimulatorStatus
 import com.studio71.drone_nav.data.mock.MockDroneRepository
+import com.studio71.drone_nav.data.mission.MissionStore
 import com.studio71.drone_nav.domain.DroneRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,9 @@ class AppContainer(private val application: Application) {
     val sdkState: StateFlow<SdkState> get() = djiRegistrar.state
 
     private val settingsStore = SettingsStore(application)
+
+    /** Local JSON persistence for missions (Step 12). */
+    val missionStore = MissionStore(application)
 
     /** THE switch point: builds the concrete repository for a source. */
     private fun createRepository(source: DataSource): DroneRepository = when (source) {

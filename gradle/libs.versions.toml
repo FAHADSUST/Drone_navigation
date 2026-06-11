@@ -14,6 +14,8 @@ djiMsdk = "5.15.0"
 coroutines = "1.10.2"
 # Turbine — Flow testing, verified latest on Maven Central (app.cash.turbine).
 turbine = "1.2.0"
+# Google Maps Compose — verified latest on Maven Central (com.google.maps.android).
+mapsCompose = "6.6.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -46,6 +48,8 @@ kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
+# Google Maps for Compose (pulls play-services-maps transitively from Google's Maven repo).
+maps-compose = { group = "com.google.maps.android", name = "maps-compose", version.ref = "mapsCompose" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
