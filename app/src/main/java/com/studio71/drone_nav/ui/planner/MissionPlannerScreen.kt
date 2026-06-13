@@ -118,6 +118,47 @@ fun MissionPlannerScreen(
 
             StatsCard(state)
 
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val progress = if (state.totalLegs > 0) {
+                        "Leg ${state.currentLeg.coerceAtLeast(1)} / ${state.totalLegs}"
+                    } else {
+                        "Idle"
+                    }
+                    Text(progress, style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        String.format(
+                            Locale.US,
+                            "Distance to target: %.1f m   Remaining: %.1f m",
+                            state.distanceToTargetMeters,
+                            state.remainingDistanceMeters,
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { viewModel.startMission() },
+                            enabled = !state.isExecuting,
+                            modifier = Modifier.fillMaxWidth(0.48f),
+                        ) { Text("Start mission") }
+                        OutlinedButton(
+                            onClick = { viewModel.abortMission() },
+                            enabled = state.isExecuting,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Abort → hover") }
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -153,7 +194,7 @@ fun MissionPlannerScreen(
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text("Drag rows to reorder", style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = { viewModel.clear() }) { Text("Clear all") }
+                TextButton(onClick = { viewModel.clear() }, enabled = !state.isExecuting) { Text("Clear all") }
             }
 
             LazyColumn(
@@ -171,6 +212,7 @@ fun MissionPlannerScreen(
                         onAltitude = { viewModel.setAltitude(i, it) },
                         onMoveBy = { delta -> viewModel.moveBy(i, delta) },
                         onDelete = { viewModel.removeAt(i) },
+                        enabled = !state.isExecuting,
                     )
                 }
             }
@@ -220,6 +262,7 @@ private fun WaypointRow(
     onAltitude: (Double) -> Unit,
     onMoveBy: (Int) -> Unit,
     onDelete: () -> Unit,
+    enabled: Boolean,
 ) {
     var altText by rememberSaveable(index) { mutableStateOf(altitude.roundToInt().toString()) }
     var dragDeltaPx by rememberSaveable(index) { mutableStateOf(0f) }
@@ -230,6 +273,7 @@ private fun WaypointRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .pointerInput(index) {
+                    if (!enabled) return@pointerInput
                     detectDragGestures(
                         onDragCancel = { dragDeltaPx = 0f },
                         onDragEnd = {
@@ -261,6 +305,7 @@ private fun WaypointRow(
                 },
                 label = { Text("Alt m") },
                 singleLine = true,
+                enabled = enabled,
                 modifier = Modifier.height(56.dp).padding(top = 0.dp),
             )
             Text(
@@ -269,7 +314,7 @@ private fun WaypointRow(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
             )
-            TextButton(onClick = onDelete) { Text("✕") }
+            TextButton(onClick = onDelete, enabled = enabled) { Text("✕") }
         }
     }
 }

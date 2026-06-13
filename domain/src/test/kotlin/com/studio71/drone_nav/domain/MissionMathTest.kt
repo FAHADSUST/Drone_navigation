@@ -60,5 +60,13 @@ class MissionMathTest {
         assertEquals(0.0, MissionMath.totalDistanceMeters(emptyList()), 0.0)
         assertEquals(0.0, MissionMath.totalDistanceMeters(listOf(wp(1.0, 1.0))), 0.0)
     }
+
+    @Test
+    fun `initial bearing cardinal directions`() {
+        assertEquals(0.0, MissionMath.initialBearingDegrees(0.0, 0.0, 1.0, 0.0), 1e-6)     // north
+        assertEquals(90.0, MissionMath.initialBearingDegrees(0.0, 0.0, 0.0, 1.0), 1e-6)    // east
+        assertEquals(180.0, MissionMath.initialBearingDegrees(1.0, 0.0, 0.0, 0.0), 1e-6)   // south
+        assertEquals(270.0, MissionMath.initialBearingDegrees(0.0, 1.0, 0.0, 0.0), 1e-6)   // west
+    }
 }
 

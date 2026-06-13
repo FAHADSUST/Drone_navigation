@@ -2,6 +2,7 @@ package com.studio71.drone_nav.domain
 
 import com.studio71.drone_nav.domain.model.Waypoint
 import kotlin.math.asin
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
@@ -37,6 +38,26 @@ object MissionMath {
 
     fun distanceMeters(a: Waypoint, b: Waypoint): Double =
         haversineMeters(a.latitude, a.longitude, b.latitude, b.longitude)
+
+    /**
+     * Initial great-circle bearing from point A to B, in degrees [0, 360), where 0=North and
+     * 90=East. Useful for steering to a waypoint.
+     */
+    fun initialBearingDegrees(
+        lat1: Double,
+        lon1: Double,
+        lat2: Double,
+        lon2: Double,
+    ): Double {
+        val phi1 = Math.toRadians(lat1)
+        val phi2 = Math.toRadians(lat2)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val y = sin(dLon) * cos(phi2)
+        val x = cos(phi1) * sin(phi2) - sin(phi1) * cos(phi2) * cos(dLon)
+        var bearing = Math.toDegrees(atan2(y, x))
+        if (bearing < 0.0) bearing += 360.0
+        return bearing
+    }
 
     /** Distance of each leg (between consecutive waypoints), in metres. Empty if < 2 waypoints. */
     fun legDistancesMeters(waypoints: List<Waypoint>): List<Double> =

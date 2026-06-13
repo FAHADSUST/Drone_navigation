@@ -5,6 +5,19 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step 13 — Mission execution (prototype)
+- Added `mission/MissionExecutor`: a simplified waypoint follower that, for each waypoint, computes
+  bearing + distance and sends virtual-stick velocity commands on a fixed cadence until within
+  threshold, then advances to the next leg.
+- Planner UI now starts execution, shows live progress (current leg, distance-to-target, remaining
+  distance), and exposes an always-available **Abort → hover** action.
+- Added `MissionExecutorTest` proving a multi-waypoint mission runs end-to-end against
+  `MockDroneRepository`.
+- Marked this honestly as a prototype and documented the scope decision: production systems should use
+  the SDK's native waypoint mission API.
+- **Concept introduced:** closed-loop mission guidance (bearing/distance steering) over the
+  `DroneRepository` abstraction.
+
 ## Step 12 — Mission planner (Google Maps)
 - Added `domain/MissionMath` (haversine leg distance, total distance, estimated duration) with 8
   unit tests against known coordinate pairs.

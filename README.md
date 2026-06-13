@@ -70,7 +70,7 @@ TBD — added in Step 15.
 | Takeoff / land (state-machine guarded) | ✅ (rules unit-tested) | TBD (needs aircraft) |
 | Virtual stick control (joysticks) | ✅ (works on mock) | TBD (needs aircraft) |
 | Mission planner (map + persistence + mission math) | ✅ (domain math unit-tested) | n/a |
-| Mission execution | TBD | TBD |
+| Mission execution (simplified controller) | ✅ (mock end-to-end tested) | TBD (simulator/aircraft) |
 | Safety layer | TBD | TBD |
 
 ---

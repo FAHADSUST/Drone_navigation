@@ -41,8 +41,15 @@ Short architecture decision records. One entry per significant choice:
 
 ## ADR-0004 — Simplified mission controller vs native waypoint mission API
 
-- **Status:** TBD (Step 13).
-- **Decision:** TBD.
+- **Status:** Accepted (Step 13).
+- **Decision:** Execute missions in-app with a simplified controller (`MissionExecutor`) that computes
+  bearing + distance to each waypoint and drives virtual-stick velocity commands at fixed cadence,
+  with an always-available Abort → hover.
+- **Alternatives considered:** Use DJI's native waypoint-mission API immediately.
+- **Rationale:** The simplified controller keeps mission behavior in app-owned code that's easy to
+  inspect, explain, and unit-test against the mock. This is a deliberate prototype scope choice for
+  interview clarity, not an oversight. Production systems should prefer the SDK's native mission API
+  for robustness, firmware integration, and validated edge-case handling.
 
 ## ADR-0005 — Mission planner data model and persistence
 

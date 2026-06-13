@@ -58,7 +58,8 @@ what keeps the domain unit-testable off-device and makes the mock possible.
   - `ui/telemetry/` — `TelemetryViewModel`, `DashboardScreen`, `AttitudeIndicator` (artificial
     horizon + compass).
   - `ui/control/` — virtual-stick controls (joysticks + pulses).
-  - `ui/planner/` — map planner + waypoint editor + mission stats.
+  - `ui/planner/` — map planner + waypoint editor + mission stats + mission-execution progress.
+  - `mission/` — `MissionExecutor` (simplified waypoint follower over `DroneRepository`).
   - `data/mock/` — `MockDroneRepository`; `data/mission/` — local JSON `MissionStore`.
   - `di/` — `ServiceLocator`/`AppContainer`.
   - `data/dji/` added in Steps 06–08.
@@ -83,5 +84,8 @@ what keeps the domain unit-testable off-device and makes the mock possible.
   milliseconds with no real delays.
 - **No data races.** Physics numbers are mutated only inside the loop; commands hand off via
   `StateFlow` (flight state) and `@Volatile` fields (latest stick, virtual-stick flag).
+- **Mission execution cadence.** `MissionExecutor` runs at a fixed cadence (100 ms) and sends
+  velocity-mode stick commands until each waypoint is within threshold, then advances. Abort is
+  cooperative and always available; it sends neutral sticks and releases virtual-stick control.
 
 
