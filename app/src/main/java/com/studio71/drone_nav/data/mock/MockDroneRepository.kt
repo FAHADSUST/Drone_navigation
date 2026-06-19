@@ -2,6 +2,8 @@ package com.studio71.drone_nav.data.mock
 
 import com.studio71.drone_nav.domain.DroneRepository
 import com.studio71.drone_nav.domain.FlightRules
+import com.studio71.drone_nav.domain.SafetyLimits
+import com.studio71.drone_nav.domain.SafetyPolicy
 import com.studio71.drone_nav.domain.model.Altitude
 import com.studio71.drone_nav.domain.model.Attitude
 import com.studio71.drone_nav.domain.model.CommandError
@@ -9,6 +11,7 @@ import com.studio71.drone_nav.domain.model.CommandResult
 import com.studio71.drone_nav.domain.model.ConnectionState
 import com.studio71.drone_nav.domain.model.FlightState
 import com.studio71.drone_nav.domain.model.GpsFix
+import com.studio71.drone_nav.domain.model.HomePoint
 import com.studio71.drone_nav.domain.model.StickCommand
 import com.studio71.drone_nav.domain.model.Telemetry
 import com.studio71.drone_nav.domain.model.Velocity
@@ -48,6 +51,9 @@ class MockDroneRepository(
     private val tickInterval: Duration = 100.milliseconds, // ~10 Hz
     private val timeProvider: () -> Long = { System.currentTimeMillis() },
 ) : DroneRepository {
+
+    private val safetyLimits = SafetyLimits()
+    private val homePoint = HomePoint(config.homeLatitude, config.homeLongitude)
 
     // --- Observable state (exposed as the interface's Flows) ---
     private val _flightState = MutableStateFlow(FlightState.Ready)
@@ -157,6 +163,7 @@ class MockDroneRepository(
             return CommandResult.failure(CommandError.NotConnected, "No aircraft connected")
         }
         FlightRules.takeOffViolation(_flightState.value)?.let { return it }
+        SafetyPolicy.takeOffViolation(_telemetry.value, safetyLimits)?.let { return it }
         _flightState.value = FlightState.TakingOff
         return CommandResult.Success
     }
@@ -194,6 +201,7 @@ class MockDroneRepository(
                 "Cannot send stick commands while ${_flightState.value}",
             )
         }
+        SafetyPolicy.stickViolation(command, _telemetry.value, homePoint, safetyLimits)?.let { return it }
         lastStick = command
         return CommandResult.Success
     }

@@ -61,13 +61,17 @@ Two different "not-really-flying" concepts, easy to confuse:
   crash-avoidance tool, not a hardware-avoidance tool.
 
 ## Home point
-TBD — the recorded location used for Return-To-Home (Step 14).
+The reference location the flight controller treats as "home" (usually the takeoff position, once
+recorded with enough GPS quality). In this prototype it is also the origin for the max-distance
+safety rule (distance-from-home limit).
 
 ## Geofence
-TBD — a virtual boundary the aircraft is not allowed to cross (Step 14).
+A software boundary that limits where the aircraft may fly. Geofences can be circles, polygons, or
+height limits. This prototype starts with a simple distance-from-home envelope.
 
 ## Failsafe
-TBD — automatic protective behaviour, e.g. on signal loss (Step 14).
+Automatic protective behavior when conditions become unsafe (e.g., connection loss). Here the
+failsafe action is to stop sending control inputs, send neutral sticks, and hover.
 
 ## WGS84 lat/lon vs projected metres
 Mission waypoints are stored as **WGS84 latitude/longitude** (degrees on a curved Earth). Great-circle

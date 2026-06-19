@@ -71,7 +71,7 @@ TBD — added in Step 15.
 | Virtual stick control (joysticks) | ✅ (works on mock) | TBD (needs aircraft) |
 | Mission planner (map + persistence + mission math) | ✅ (domain math unit-tested) | n/a |
 | Mission execution (simplified controller) | ✅ (mock end-to-end tested) | TBD (simulator/aircraft) |
-| Safety layer | TBD | TBD |
+| Safety layer (limits + timeout + connection-loss hover) | ✅ (domain policy unit-tested) | TBD (simulator/aircraft) |
 
 ---
 

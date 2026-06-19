@@ -152,8 +152,7 @@ fun MissionPlannerScreen(
                         ) { Text("Start mission") }
                         OutlinedButton(
                             onClick = { viewModel.abortMission() },
-                            enabled = state.isExecuting,
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth(0.48f),
                         ) { Text("Abort → hover") }
                     }
                 }

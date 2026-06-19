@@ -4,6 +4,8 @@ import android.util.Log
 import com.studio71.drone_nav.di.DisposableRepository
 import com.studio71.drone_nav.domain.DroneRepository
 import com.studio71.drone_nav.domain.FlightRules
+import com.studio71.drone_nav.domain.SafetyLimits
+import com.studio71.drone_nav.domain.SafetyPolicy
 import com.studio71.drone_nav.domain.model.Altitude
 import com.studio71.drone_nav.domain.model.Attitude
 import com.studio71.drone_nav.domain.model.CommandError
@@ -11,6 +13,7 @@ import com.studio71.drone_nav.domain.model.CommandResult
 import com.studio71.drone_nav.domain.model.ConnectionState
 import com.studio71.drone_nav.domain.model.FlightState
 import com.studio71.drone_nav.domain.model.GpsFix
+import com.studio71.drone_nav.domain.model.HomePoint
 import com.studio71.drone_nav.domain.model.StickCommand
 import com.studio71.drone_nav.domain.model.Telemetry
 import com.studio71.drone_nav.domain.model.Velocity
@@ -20,6 +23,7 @@ import dji.sdk.keyvalue.key.FlightControllerKey
 import dji.sdk.keyvalue.key.KeyTools
 import dji.sdk.keyvalue.value.common.Attitude as DjiAttitude
 import dji.sdk.keyvalue.value.common.EmptyMsg
+import dji.sdk.keyvalue.value.common.LocationCoordinate2D
 import dji.sdk.keyvalue.value.common.LocationCoordinate3D
 import dji.sdk.keyvalue.value.common.Velocity3D
 import dji.sdk.keyvalue.value.flightcontroller.FlightCoordinateSystem
@@ -58,6 +62,7 @@ class DjiDroneRepository(
 ) : DroneRepository, DisposableRepository {
 
     private val holder = Any()
+    private val safetyLimits = SafetyLimits()
 
     // --- Virtual-stick state (Step 11) ---
     @Volatile private var virtualStickEnabled: Boolean = false
@@ -66,6 +71,8 @@ class DjiDroneRepository(
 
     // Latest raw values, combined into Telemetry on every change.
     @Volatile private var location: LocationCoordinate3D? = null
+    @Volatile private var homeLocation: LocationCoordinate2D? = null
+    @Volatile private var homePoint: HomePoint? = null
     @Volatile private var velocity: Velocity3D? = null
     @Volatile private var attitude: DjiAttitude? = null
     @Volatile private var satellites: Int = 0
@@ -90,6 +97,7 @@ class DjiDroneRepository(
 
     private fun subscribeAll() {
         listen(KeyTools.createKey(FlightControllerKey.KeyAircraftLocation3D)) { location = it; emit() }
+        listen(KeyTools.createKey(FlightControllerKey.KeyHomeLocation)) { homeLocation = it; emit() }
         listen(KeyTools.createKey(FlightControllerKey.KeyAircraftVelocity)) { velocity = it; emit() }
         listen(KeyTools.createKey(FlightControllerKey.KeyAircraftAttitude)) { attitude = it; emit() }
         listen(KeyTools.createKey(FlightControllerKey.KeyGPSSatelliteCount)) { satellites = it ?: 0; emit() }
@@ -107,6 +115,15 @@ class DjiDroneRepository(
 
     private fun emit() {
         val loc = location
+        if (homePoint == null) {
+            val h = homeLocation
+            if (h != null) {
+                homePoint = HomePoint(h.getLatitude() ?: 0.0, h.getLongitude() ?: 0.0)
+            } else if (loc != null) {
+                // Fallback for products that do not publish home immediately.
+                homePoint = HomePoint(loc.getLatitude() ?: 0.0, loc.getLongitude() ?: 0.0)
+            }
+        }
         _telemetry.value = Telemetry(
             gps = GpsFix(
                 latitude = loc?.getLatitude() ?: 0.0,
@@ -156,6 +173,7 @@ class DjiDroneRepository(
     override suspend fun takeOff(): CommandResult {
         if (!connected) return CommandResult.failure(CommandError.NotConnected, "No aircraft connected")
         FlightRules.takeOffViolation(_flightState.value)?.let { return it }
+        SafetyPolicy.takeOffViolation(_telemetry.value, safetyLimits)?.let { return it }
         return performEmptyAction(KeyTools.createKey(FlightControllerKey.KeyStartTakeoff), "Take off")
     }
 
@@ -168,28 +186,30 @@ class DjiDroneRepository(
     private suspend fun performEmptyAction(
         actionKey: DJIKey.ActionKey<EmptyMsg, EmptyMsg>,
         label: String,
-    ): CommandResult = suspendCancellableCoroutine { cont ->
-        runCatching {
-            KeyManager.getInstance().performAction(
-                actionKey,
-                object : CommonCallbacks.CompletionCallbackWithParam<EmptyMsg> {
-                    override fun onSuccess(t: EmptyMsg?) {
-                        if (cont.isActive) cont.resume(CommandResult.Success)
-                    }
-
-                    override fun onFailure(error: IDJIError) {
-                        if (cont.isActive) {
-                            cont.resume(CommandResult.failure(CommandError.SdkError, "$label failed: ${error.description()}"))
+    ): CommandResult = SafetyPolicy.withCommandTimeout(safetyLimits) {
+        suspendCancellableCoroutine { cont ->
+            runCatching {
+                KeyManager.getInstance().performAction(
+                    actionKey,
+                    object : CommonCallbacks.CompletionCallbackWithParam<EmptyMsg> {
+                        override fun onSuccess(t: EmptyMsg?) {
+                            if (cont.isActive) cont.resume(CommandResult.Success)
                         }
-                    }
-                },
-            )
-        }.onFailure {
-            if (cont.isActive) {
-                cont.resume(CommandResult.failure(CommandError.SdkError, "$label failed: ${it.message}"))
+
+                        override fun onFailure(error: IDJIError) {
+                            if (cont.isActive) {
+                                cont.resume(CommandResult.failure(CommandError.SdkError, "$label failed: ${error.description()}"))
+                            }
+                        }
+                    },
+                )
+            }.onFailure {
+                if (cont.isActive) {
+                    cont.resume(CommandResult.failure(CommandError.SdkError, "$label failed: ${it.message}"))
+                }
             }
         }
-    }
+    } ?: SafetyPolicy.timeoutFailure(label, safetyLimits)
 
     // --- Virtual stick (Step 11) ---
     //
@@ -201,58 +221,66 @@ class DjiDroneRepository(
 
     override suspend fun enableVirtualStick(): CommandResult {
         if (!connected) return CommandResult.failure(CommandError.NotConnected, "No aircraft connected")
-        return suspendCancellableCoroutine { cont ->
-            runCatching {
-                VirtualStickManager.getInstance().setVirtualStickAdvancedModeEnabled(true)
-                VirtualStickManager.getInstance().enableVirtualStick(object : CommonCallbacks.CompletionCallback {
-                    override fun onSuccess() {
-                        virtualStickEnabled = true
-                        latestStick = StickCommand.NEUTRAL
-                        startCadence()
-                        if (cont.isActive) cont.resume(CommandResult.Success)
-                    }
-
-                    override fun onFailure(error: IDJIError) {
-                        if (cont.isActive) {
-                            cont.resume(CommandResult.failure(CommandError.SdkError, "Enable virtual stick failed: ${error.description()}"))
+        return SafetyPolicy.withCommandTimeout(safetyLimits) {
+            suspendCancellableCoroutine { cont ->
+                runCatching {
+                    VirtualStickManager.getInstance().setVirtualStickAdvancedModeEnabled(true)
+                    VirtualStickManager.getInstance().enableVirtualStick(object : CommonCallbacks.CompletionCallback {
+                        override fun onSuccess() {
+                            virtualStickEnabled = true
+                            latestStick = StickCommand.NEUTRAL
+                            startCadence()
+                            if (cont.isActive) cont.resume(CommandResult.Success)
                         }
-                    }
-                })
-            }.onFailure {
-                if (cont.isActive) cont.resume(CommandResult.failure(CommandError.SdkError, "Enable virtual stick failed: ${it.message}"))
+
+                        override fun onFailure(error: IDJIError) {
+                            if (cont.isActive) {
+                                cont.resume(CommandResult.failure(CommandError.SdkError, "Enable virtual stick failed: ${error.description()}"))
+                            }
+                        }
+                    })
+                }.onFailure {
+                    if (cont.isActive) cont.resume(CommandResult.failure(CommandError.SdkError, "Enable virtual stick failed: ${it.message}"))
+                }
             }
-        }
+        } ?: SafetyPolicy.timeoutFailure("Enable virtual stick", safetyLimits)
     }
 
     override suspend fun disableVirtualStick(): CommandResult {
         stopCadence()
         latestStick = StickCommand.NEUTRAL
         runCatching { VirtualStickManager.getInstance().sendVirtualStickAdvancedParam(buildParam(StickCommand.NEUTRAL)) }
-        return suspendCancellableCoroutine { cont ->
-            runCatching {
-                VirtualStickManager.getInstance().disableVirtualStick(object : CommonCallbacks.CompletionCallback {
-                    override fun onSuccess() {
-                        virtualStickEnabled = false
-                        runCatching { VirtualStickManager.getInstance().setVirtualStickAdvancedModeEnabled(false) }
-                        if (cont.isActive) cont.resume(CommandResult.Success)
-                    }
-
-                    override fun onFailure(error: IDJIError) {
-                        if (cont.isActive) {
-                            cont.resume(CommandResult.failure(CommandError.SdkError, "Disable virtual stick failed: ${error.description()}"))
+        return SafetyPolicy.withCommandTimeout(safetyLimits) {
+            suspendCancellableCoroutine { cont ->
+                runCatching {
+                    VirtualStickManager.getInstance().disableVirtualStick(object : CommonCallbacks.CompletionCallback {
+                        override fun onSuccess() {
+                            virtualStickEnabled = false
+                            runCatching { VirtualStickManager.getInstance().setVirtualStickAdvancedModeEnabled(false) }
+                            if (cont.isActive) cont.resume(CommandResult.Success)
                         }
-                    }
-                })
-            }.onFailure {
-                if (cont.isActive) cont.resume(CommandResult.failure(CommandError.SdkError, "Disable virtual stick failed: ${it.message}"))
+
+                        override fun onFailure(error: IDJIError) {
+                            if (cont.isActive) {
+                                cont.resume(CommandResult.failure(CommandError.SdkError, "Disable virtual stick failed: ${error.description()}"))
+                            }
+                        }
+                    })
+                }.onFailure {
+                    if (cont.isActive) cont.resume(CommandResult.failure(CommandError.SdkError, "Disable virtual stick failed: ${it.message}"))
+                }
             }
-        }
+        } ?: SafetyPolicy.timeoutFailure("Disable virtual stick", safetyLimits)
     }
 
     override suspend fun sendStick(command: StickCommand): CommandResult {
         if (!virtualStickEnabled) {
             return CommandResult.failure(CommandError.VirtualStickNotEnabled, "Enable virtual stick first")
         }
+        if (SafetyPolicy.shouldHoverOnConnectionLoss(_connection.value)) {
+            return CommandResult.failure(CommandError.NotConnected, "Connection lost; virtual stick released")
+        }
+        SafetyPolicy.stickViolation(command, _telemetry.value, homePoint, safetyLimits)?.let { return it }
         latestStick = command // the cadence loop pushes it to the aircraft
         return CommandResult.Success
     }
@@ -262,6 +290,11 @@ class DjiDroneRepository(
         stopCadence()
         cadenceJob = scope.launch {
             while (isActive && virtualStickEnabled) {
+                if (SafetyPolicy.shouldHoverOnConnectionLoss(_connection.value)) {
+                    runCatching { VirtualStickManager.getInstance().sendVirtualStickAdvancedParam(buildParam(StickCommand.NEUTRAL)) }
+                    virtualStickEnabled = false
+                    break
+                }
                 runCatching { VirtualStickManager.getInstance().sendVirtualStickAdvancedParam(buildParam(latestStick)) }
                 delay(CADENCE_MILLIS)
             }

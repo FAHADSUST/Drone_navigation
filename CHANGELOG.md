@@ -5,6 +5,18 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step 14 — Safety layer
+- Added centralized `domain/SafetyPolicy` + `SafetyLimits` covering: max altitude, max
+  distance-from-home, minimum satellites before takeoff, minimum battery before takeoff,
+  connection-loss hover behavior, and hard command timeout.
+- Wired safety checks into both repositories (`MockDroneRepository`, `DjiDroneRepository`) and mission
+  execution (`MissionExecutor`) so behavior is consistent in mock and DJI modes.
+- Added `HomePoint` model and used DJI `KeyHomeLocation` (with first-location fallback) for
+  distance-from-home checks.
+- Added domain tests (`SafetyPolicyTest`) proving each rule blocks the unsafe command and timeout/
+  connection-loss behavior works as designed.
+- **Concept introduced:** domain-owned operational safety guardrails enforced uniformly across backends.
+
 ## Step 13 — Mission execution (prototype)
 - Added `mission/MissionExecutor`: a simplified waypoint follower that, for each waypoint, computes
   bearing + distance and sends virtual-stick velocity commands on a fixed cadence until within

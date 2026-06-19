@@ -63,5 +63,15 @@ Short architecture decision records. One entry per significant choice:
   planner data interoperable. Haversine in `domain/` is deterministic and unit-testable. A simple JSON
   file keeps step-12 scope small and inspectable while still proving save/load behavior end-to-end.
 
+## ADR-0006 — Centralized safety policy in the domain layer
+
+- **Status:** Accepted (Step 14).
+- **Decision:** Put all operational safety checks in `domain/SafetyPolicy` with configurable
+  `SafetyLimits`: max altitude, max distance from home, minimum satellites before takeoff, minimum
+  battery before takeoff, connection-loss hover behavior, and hard command timeout.
+- **Alternatives considered:** Keep safety checks ad-hoc inside each repository/feature.
+- **Rationale:** One policy shared by mock, DJI, and mission execution removes backend drift and makes
+  safety behavior unit-testable off-device. Repositories stay as adapters that apply the same rules.
+
 <!-- Add new ADRs above this line -->
 

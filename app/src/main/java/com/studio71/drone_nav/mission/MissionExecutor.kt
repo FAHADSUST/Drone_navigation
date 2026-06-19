@@ -2,6 +2,8 @@ package com.studio71.drone_nav.mission
 
 import com.studio71.drone_nav.domain.DroneRepository
 import com.studio71.drone_nav.domain.MissionMath
+import com.studio71.drone_nav.domain.SafetyLimits
+import com.studio71.drone_nav.domain.SafetyPolicy
 import com.studio71.drone_nav.domain.model.CommandError
 import com.studio71.drone_nav.domain.model.CommandResult
 import com.studio71.drone_nav.domain.model.FlightState
@@ -10,7 +12,6 @@ import com.studio71.drone_nav.domain.model.StickCommand
 import com.studio71.drone_nav.domain.model.Telemetry
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -34,6 +35,7 @@ class MissionExecutor(
         val maxHorizontalSpeedMps: Double = 4.0,
         val maxVerticalSpeedMps: Double = 1.5,
         val verticalKp: Double = 0.15,
+        val safetyLimits: SafetyLimits = SafetyLimits(),
     )
 
     data class Progress(
@@ -59,7 +61,7 @@ class MissionExecutor(
         val ensureAirborne = ensureAirborne()
         if (ensureAirborne is CommandResult.Failure) return Result.Failed(ensureAirborne.message)
 
-        val enable = repository.enableVirtualStick()
+        val enable = withTimeout("Enable virtual stick") { repository.enableVirtualStick() }
         if (enable is CommandResult.Failure) return Result.Failed(enable.message)
 
         val suffix = buildSuffixDistances(mission)
@@ -70,6 +72,12 @@ class MissionExecutor(
                 if (isAbortRequested()) {
                     hoverAndRelease()
                     return Result.Aborted
+                }
+
+                val connection = repository.connection.first()
+                if (SafetyPolicy.shouldHoverOnConnectionLoss(connection)) {
+                    hoverAndRelease()
+                    return Result.Failed("Connection lost during mission; hovering")
                 }
 
                 val telemetry = repository.telemetry.first()
@@ -92,7 +100,7 @@ class MissionExecutor(
                 if (distanceToTarget <= config.arrivalThresholdMeters) break
 
                 val command = computeStickCommand(telemetry, target.latitude, target.longitude, target.altitude, distanceToTarget)
-                when (val send = repository.sendStick(command)) {
+                when (val send = withTimeout("sendStick") { repository.sendStick(command) }) {
                     is CommandResult.Success -> Unit
                     is CommandResult.Failure -> {
                         hoverAndRelease()
@@ -113,24 +121,31 @@ class MissionExecutor(
         val state = repository.flightState.first()
         if (state == FlightState.Flying || state == FlightState.TakingOff) return CommandResult.Success
 
-        when (val takeoff = repository.takeOff()) {
+        when (val takeoff = withTimeout("Takeoff") { repository.takeOff() }) {
             is CommandResult.Success -> Unit
             is CommandResult.Failure -> return takeoff
         }
 
         // Wait until flight starts (or we lose connection / timeout in caller cadence loops).
         repeat(120) { // ~12 s at 100 ms
+            if (SafetyPolicy.shouldHoverOnConnectionLoss(repository.connection.first())) {
+                return CommandResult.failure(CommandError.NotConnected, "Connection lost during takeoff")
+            }
             val current = repository.flightState.first()
             if (current == FlightState.Flying || current == FlightState.TakingOff) return CommandResult.Success
             delay(config.cadenceMs)
         }
-        return CommandResult.failure(CommandError.Timeout, "Timed out waiting for takeoff")
+        return SafetyPolicy.timeoutFailure("Takeoff", config.safetyLimits)
     }
 
     private suspend fun hoverAndRelease() {
-        repository.sendStick(StickCommand.NEUTRAL)
-        repository.disableVirtualStick()
+        withTimeout("sendStick") { repository.sendStick(StickCommand.NEUTRAL) }
+        withTimeout("Disable virtual stick") { repository.disableVirtualStick() }
     }
+
+    private suspend fun withTimeout(action: String, block: suspend () -> CommandResult): CommandResult =
+        SafetyPolicy.withCommandTimeout(config.safetyLimits) { block() }
+            ?: SafetyPolicy.timeoutFailure(action, config.safetyLimits)
 
     private fun buildSuffixDistances(mission: Mission): DoubleArray {
         val n = mission.waypoints.size

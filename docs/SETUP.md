@@ -98,3 +98,17 @@ turns it off. The controls only appear when the DJI SDK path is available (arm64
 **Mock ≠ simulator.** Mock needs no hardware and is for development/demos/tests. The simulator needs a
 real connected aircraft and is a crash-avoidance tool for testing real SDK control safely indoors.
 
+## 9. Safety limits (Step 14)
+
+The centralized domain safety policy (`domain/SafetyPolicy`) currently enforces:
+
+- max altitude AGL: `120 m`
+- max distance from home: `250 m`
+- minimum satellites before takeoff: `10`
+- minimum battery before takeoff: `20%`
+- hard command timeout: `5000 ms`
+- connection-loss behavior: stop sending sticks, send neutral, hover
+
+These defaults are intentionally conservative for prototype demos; tune them with care when testing on
+real hardware.
+

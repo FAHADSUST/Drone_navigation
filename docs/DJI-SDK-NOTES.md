@@ -115,6 +115,7 @@ KeyManager.getInstance().cancelListen(holder)
 | `FlightControllerKey.KeyGPSSatelliteCount` | `Int` | `GpsFix.satellites` |
 | `FlightControllerKey.KeyIsFlying` | `Boolean` | `FlightState` (Flying vs Ready) |
 | `FlightControllerKey.KeyConnection` | `Boolean` | `ConnectionState` |
+| `FlightControllerKey.KeyHomeLocation` | `LocationCoordinate2D` (`getLatitude/Longitude`) | `HomePoint` for distance-from-home safety checks |
 | `BatteryKey.KeyChargeRemainingInPercent` | `Int` | `Telemetry.batteryPercent` |
 
 Notes:
@@ -123,6 +124,8 @@ Notes:
 - `KeyManager.getInstance()` returns `dji.v5.manager.KeyManager` with `listen`/`cancelListen`/`getValue`.
 - `CommonCallbacks.KeyListener<T>.onValueChange(old, new)` is the callback.
 - RTK-fusion detection (`isRtkFixed`) is a documented follow-up; ordinary GPS reported for now.
+- Step 14 safety: repositories apply domain `SafetyPolicy` before commands and use a hard timeout for
+  async DJI operations; on connection loss virtual-stick sender emits neutral once and stops.
 
 ## Action commands (takeoff / land)
 
@@ -230,6 +233,7 @@ SimulatorManager.getInstance().removeSimulatorStateListener(listener)
 | `KeyManager.performAction(ActionKey<?,R>, CompletionCallbackWithParam<R>)`; `EmptyMsg` | 5.15.0 | `javap` of `KeyManager` / `CommonCallbacks$CompletionCallbackWithParam` | Step 10 |
 | `VirtualStickManager` enable/disable/advancedMode/sendVirtualStickAdvancedParam/getLeft-RightStick | 5.15.0 | `javap dji.v5.manager.aircraft.virtualstick.VirtualStickManager` / `IStick` | Step 11 |
 | `VirtualStickFlightControlParam` setters + `RollPitchControlMode/YawControlMode/VerticalControlMode/FlightCoordinateSystem` enums | 5.15.0 | `javap` of param + each enum | Step 11 |
+| `FlightControllerKey.KeyHomeLocation` (`LocationCoordinate2D`) | 5.15.0 | `javap` of `FlightControllerKey` base `co_z` + `LocationCoordinate2D` getters | Step 14 |
 
 Source repo (branch `master`): https://github.com/dji-sdk/Mobile-SDK-Android-V5
 

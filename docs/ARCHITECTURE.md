@@ -52,6 +52,8 @@ what keeps the domain unit-testable off-device and makes the mock possible.
   - `model/` — value types: `GpsFix`, `Altitude`, `Attitude`, `Velocity`, `Telemetry`, `FlightState`,
     `ConnectionState`, `Waypoint`, `Mission`, `StickCommand`, `CommandResult`/`CommandError`.
   - `MissionMath` — haversine leg/total distance + duration estimate (unit-tested).
+  - `SafetyPolicy`/`SafetyLimits` — centralized guardrails (altitude, distance-from-home,
+    min-sat/min-battery takeoff checks, connection-loss hover signal, hard command timeout).
   - `DroneRepository` — the single interface all state/commands flow through.
 - **`:app`** (Android) — `com.studio71.drone_nav`
   - `MainActivity`, `DroneNavApp` (DI init), `ui/` (Compose + theme).
