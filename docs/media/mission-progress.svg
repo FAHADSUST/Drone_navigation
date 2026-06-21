@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <rect width="1080" height="1920" fill="#101418"/>
+  <rect x="40" y="50" width="1000" height="120" rx="24" fill="#263238"/>
+  <text x="540" y="125" fill="#ffffff" font-size="44" text-anchor="middle" font-family="Arial">Mission Execution Progress</text>
+
+  <rect x="40" y="210" width="1000" height="360" rx="24" fill="#1f2730"/>
+  <text x="80" y="290" fill="#ffffff" font-size="34" font-family="Arial">Leg 2 / 4</text>
+  <text x="80" y="350" fill="#ffffff" font-size="30" font-family="Arial">Distance to target: 8.3 m</text>
+  <text x="80" y="410" fill="#ffffff" font-size="30" font-family="Arial">Remaining: 57.1 m</text>
+
+  <rect x="80" y="470" width="920" height="40" rx="20" fill="#37474f"/>
+  <rect x="80" y="470" width="460" height="40" rx="20" fill="#00b0ff"/>
+
+  <rect x="40" y="610" width="490" height="110" rx="20" fill="#1565c0"/>
+  <text x="285" y="680" fill="#ffffff" font-size="34" text-anchor="middle" font-family="Arial">Start mission</text>
+  <rect x="550" y="610" width="490" height="110" rx="20" fill="#b71c1c"/>
+  <text x="795" y="680" fill="#ffffff" font-size="34" text-anchor="middle" font-family="Arial">Abort - Hover</text>
+
+  <text x="540" y="1840" fill="#90a4ae" font-size="26" text-anchor="middle" font-family="Arial">Illustrative mock capture (Step 15 docs asset)</text>
+</svg>
+

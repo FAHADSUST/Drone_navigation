@@ -5,6 +5,16 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step 15 — Polish and final docs
+- Finalized `README.md`: hardware/mock guidance, screenshot assets, and cleaned feature matrix with
+  explicit hardware-validation status wording.
+- Added `docs/INTERVIEW-NOTES.md` with Q&A talking points covering architecture choices, DJI concepts,
+  safety design, known limitations, and next-step roadmap.
+- Completed remaining glossary/architecture/setup notes and aligned ADRs/changelog/docs with the final
+  prototype state.
+- **Concept introduced:** interview-ready articulation — the project is now documented as a coherent,
+  honest prototype with clear scope boundaries.
+
 ## Step 14 — Safety layer
 - Added centralized `domain/SafetyPolicy` + `SafetyLimits` covering: max altitude, max
   distance-from-home, minimum satellites before takeoff, minimum battery before takeoff,

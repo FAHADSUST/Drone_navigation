@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <rect width="1080" height="1920" fill="#101418"/>
+  <rect x="40" y="50" width="1000" height="120" rx="24" fill="#263238"/>
+  <text x="540" y="125" fill="#ffffff" font-size="44" text-anchor="middle" font-family="Arial">Drone Nav - Dashboard</text>
+
+  <rect x="40" y="210" width="1000" height="110" rx="20" fill="#b71c1c"/>
+  <text x="540" y="275" fill="#ffffff" font-size="38" text-anchor="middle" font-family="Arial">MOCK MODE</text>
+
+  <rect x="40" y="350" width="1000" height="110" rx="20" fill="#1b5e20"/>
+  <text x="540" y="415" fill="#ffffff" font-size="34" text-anchor="middle" font-family="Arial">CONNECTED  |  FLYING</text>
+
+  <rect x="40" y="500" width="1000" height="520" rx="24" fill="#1f2730"/>
+  <text x="540" y="560" fill="#90caf9" font-size="34" text-anchor="middle" font-family="Arial">Attitude + Heading Instruments</text>
+  <circle cx="320" cy="760" r="150" fill="#2a3c52"/>
+  <circle cx="760" cy="760" r="150" fill="#263238"/>
+
+  <rect x="40" y="1060" width="1000" height="260" rx="24" fill="#1f2730"/>
+  <text x="100" y="1125" fill="#ffffff" font-size="30" font-family="Arial">GPS: 37.77490, -122.41940</text>
+  <text x="100" y="1185" fill="#ffffff" font-size="30" font-family="Arial">Satellites: 14   Battery: 97%</text>
+  <text x="100" y="1245" fill="#ffffff" font-size="30" font-family="Arial">AGL: 12.3 m   H-Speed: 4.1 m/s</text>
+
+  <rect x="40" y="1360" width="490" height="110" rx="20" fill="#1565c0"/>
+  <text x="285" y="1430" fill="#ffffff" font-size="34" text-anchor="middle" font-family="Arial">Take off</text>
+  <rect x="550" y="1360" width="490" height="110" rx="20" fill="#37474f"/>
+  <text x="795" y="1430" fill="#ffffff" font-size="34" text-anchor="middle" font-family="Arial">Land</text>
+
+  <text x="540" y="1840" fill="#90a4ae" font-size="26" text-anchor="middle" font-family="Arial">Illustrative mock capture (Step 15 docs asset)</text>
+</svg>
+

@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <rect width="1080" height="1920" fill="#101418"/>
+  <rect x="40" y="50" width="1000" height="120" rx="24" fill="#263238"/>
+  <text x="540" y="125" fill="#ffffff" font-size="44" text-anchor="middle" font-family="Arial">Manual Control</text>
+
+  <rect x="40" y="210" width="1000" height="120" rx="24" fill="#1565c0"/>
+  <text x="540" y="285" fill="#ffffff" font-size="36" text-anchor="middle" font-family="Arial">Enable virtual stick</text>
+
+  <circle cx="300" cy="700" r="180" fill="#263238" stroke="#90a4ae" stroke-width="6"/>
+  <circle cx="300" cy="700" r="52" fill="#00b0ff"/>
+  <text x="300" y="930" fill="#ffffff" font-size="30" text-anchor="middle" font-family="Arial">Yaw / Throttle</text>
+
+  <circle cx="780" cy="700" r="180" fill="#263238" stroke="#90a4ae" stroke-width="6"/>
+  <circle cx="780" cy="700" r="52" fill="#00b0ff"/>
+  <text x="780" y="930" fill="#ffffff" font-size="30" text-anchor="middle" font-family="Arial">Roll / Pitch</text>
+
+  <rect x="40" y="1010" width="1000" height="520" rx="24" fill="#1f2730"/>
+  <text x="540" y="1075" fill="#ffffff" font-size="34" text-anchor="middle" font-family="Arial">Discrete Move / Rotate</text>
+
+  <rect x="100" y="1120" width="260" height="90" rx="14" fill="#37474f"/>
+  <rect x="400" y="1120" width="260" height="90" rx="14" fill="#37474f"/>
+  <rect x="700" y="1120" width="260" height="90" rx="14" fill="#37474f"/>
+  <text x="230" y="1180" fill="#ffffff" font-size="28" text-anchor="middle" font-family="Arial">Forward</text>
+  <text x="530" y="1180" fill="#ffffff" font-size="28" text-anchor="middle" font-family="Arial">Left</text>
+  <text x="830" y="1180" fill="#ffffff" font-size="28" text-anchor="middle" font-family="Arial">Rotate</text>
+
+  <rect x="100" y="1250" width="260" height="90" rx="14" fill="#37474f"/>
+  <rect x="400" y="1250" width="260" height="90" rx="14" fill="#37474f"/>
+  <rect x="700" y="1250" width="260" height="90" rx="14" fill="#37474f"/>
+  <text x="230" y="1310" fill="#ffffff" font-size="28" text-anchor="middle" font-family="Arial">Back</text>
+  <text x="530" y="1310" fill="#ffffff" font-size="28" text-anchor="middle" font-family="Arial">Right</text>
+  <text x="830" y="1310" fill="#ffffff" font-size="28" text-anchor="middle" font-family="Arial">Up/Down</text>
+
+  <text x="540" y="1840" fill="#90a4ae" font-size="26" text-anchor="middle" font-family="Arial">Illustrative mock capture (Step 15 docs asset)</text>
+</svg>
+

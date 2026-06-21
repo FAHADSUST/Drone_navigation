@@ -3,7 +3,7 @@
 A portfolio-grade Android prototype for planning and flying DJI drone missions, built to be
 **fully runnable, demoable, and testable with zero drone hardware**.
 
-> **Status:** 🚧 Under construction — through Step 12 (mission planner).
+> **Status:** ✅ Prototype complete through Step 15.
 
 ---
 
@@ -44,13 +44,33 @@ aircraft is required for mock mode.
 
 ## Hardware / DJI mode
 
-TBD — filled in Step 06+. See `docs/SETUP.md`.
+For real DJI integration, use an **arm64-v8a physical Android device** with a connected aircraft + RC.
+The app supports runtime source switching in Settings:
+
+- `Mock` — no hardware required (works on emulator/phone)
+- `DJI` — real SDK path (registration, telemetry, simulator, takeoff/land, virtual stick)
+
+Full setup is documented in `docs/SETUP.md`.
 
 ---
 
 ## Screenshots
 
-TBD — added in Step 15.
+Mock-mode telemetry dashboard:
+
+![Telemetry dashboard](docs/media/dashboard.svg)
+
+Mission planner + waypoint editing:
+
+![Mission planner](docs/media/planner.svg)
+
+Virtual-stick control screen:
+
+![Control screen](docs/media/control.svg)
+
+Mission execution progress + abort:
+
+![Mission execution](docs/media/mission-progress.svg)
 
 ---
 
@@ -62,16 +82,16 @@ TBD — added in Step 15.
 | DJI SDK wired (build survives SDK) | ✅ | n/a |
 | Domain layer + `DroneRepository` | ✅ (unit-tested) | n/a |
 | Mock drone + DI switch point | ✅ (unit-tested) | n/a |
-| Telemetry dashboard | ✅ | TBD |
-| DJI registration + mock fallback | ✅ | TBD |
+| Telemetry dashboard | ✅ | Not hardware-validated in this repo run |
+| DJI registration + mock fallback | ✅ | Not hardware-validated in this repo run |
 | Runtime source switch + MOCK MODE indicator | ✅ (unit-tested) | n/a |
-| DJI telemetry via Keys API | ✅ (compiles, leak-free) | TBD (needs aircraft) |
-| Aircraft simulator control | ✅ | TBD (needs aircraft) |
-| Takeoff / land (state-machine guarded) | ✅ (rules unit-tested) | TBD (needs aircraft) |
-| Virtual stick control (joysticks) | ✅ (works on mock) | TBD (needs aircraft) |
+| DJI telemetry via Keys API | ✅ (compiles, leak-free) | Not hardware-validated in this repo run |
+| Aircraft simulator control | ✅ | Not hardware-validated in this repo run |
+| Takeoff / land (state-machine guarded) | ✅ (rules unit-tested) | Not hardware-validated in this repo run |
+| Virtual stick control (joysticks) | ✅ (works on mock) | Not hardware-validated in this repo run |
 | Mission planner (map + persistence + mission math) | ✅ (domain math unit-tested) | n/a |
-| Mission execution (simplified controller) | ✅ (mock end-to-end tested) | TBD (simulator/aircraft) |
-| Safety layer (limits + timeout + connection-loss hover) | ✅ (domain policy unit-tested) | TBD (simulator/aircraft) |
+| Mission execution (simplified controller) | ✅ (mock end-to-end tested) | Not hardware-validated in this repo run |
+| Safety layer (limits + timeout + connection-loss hover) | ✅ (domain policy unit-tested) | Not hardware-validated in this repo run |
 
 ---
 
@@ -82,11 +102,12 @@ TBD — added in Step 15.
 - [`docs/DJI-SDK-NOTES.md`](docs/DJI-SDK-NOTES.md) — every verified SDK API + source links
 - [`docs/DECISIONS.md`](docs/DECISIONS.md) — architecture decision records
 - [`docs/GLOSSARY.md`](docs/GLOSSARY.md) — drone terms in plain language
+- [`docs/INTERVIEW-NOTES.md`](docs/INTERVIEW-NOTES.md) — Q&A notes for technical interviews
 - [`CHANGELOG.md`](CHANGELOG.md) — per-step history
 
 ---
 
 ## License / attribution
 
-TBD.
+No license is declared yet. Add one before publishing externally.
 

@@ -38,8 +38,8 @@ it cannot tell mock from DJI.
 
 ## Why the repository abstraction exists
 
-TBD — expanded in Step 04. Short version: MSDK V5 needs arm64 hardware + a connected aircraft, so a
-swappable data source is the only way to develop and test without a drone.
+MSDK V5 needs arm64 hardware + a connected aircraft, so a swappable data source is the only practical
+way to develop and test without a drone. The same UI + domain logic can run against either source.
 
 The boundary is enforced at the **build level**, not just by convention: `domain/` is a separate
 pure-Kotlin/JVM Gradle module (`:domain`) that depends only on `kotlinx-coroutines-core`. Neither
@@ -64,7 +64,7 @@ what keeps the domain unit-testable off-device and makes the mock possible.
   - `mission/` — `MissionExecutor` (simplified waypoint follower over `DroneRepository`).
   - `data/mock/` — `MockDroneRepository`; `data/mission/` — local JSON `MissionStore`.
   - `di/` — `ServiceLocator`/`AppContainer`.
-  - `data/dji/` added in Steps 06–08.
+  - `data/dji/` — registration, telemetry keys, simulator, takeoff/land, virtual stick.
 
 `:app` depends on `:domain` (never the reverse).
 

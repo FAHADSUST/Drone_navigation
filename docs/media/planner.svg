@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
+  <rect width="1080" height="1920" fill="#101418"/>
+  <rect x="40" y="50" width="1000" height="120" rx="24" fill="#263238"/>
+  <text x="540" y="125" fill="#ffffff" font-size="44" text-anchor="middle" font-family="Arial">Mission Planner</text>
+
+  <rect x="40" y="210" width="1000" height="640" rx="24" fill="#1e3a5f"/>
+  <polyline points="230,700 370,590 540,650 740,520 900,610" fill="none" stroke="#00b0ff" stroke-width="8"/>
+  <circle cx="230" cy="700" r="14" fill="#ffc107"/>
+  <circle cx="370" cy="590" r="14" fill="#ffc107"/>
+  <circle cx="540" cy="650" r="14" fill="#ffc107"/>
+  <circle cx="740" cy="520" r="14" fill="#ffc107"/>
+  <circle cx="900" cy="610" r="14" fill="#ffc107"/>
+  <text x="540" y="820" fill="#bbdefb" font-size="30" text-anchor="middle" font-family="Arial">Tap to add waypoints, drag rows to reorder</text>
+
+  <rect x="40" y="880" width="1000" height="170" rx="24" fill="#1f2730"/>
+  <text x="90" y="945" fill="#ffffff" font-size="30" font-family="Arial">Total distance: 126.4 m</text>
+  <text x="90" y="1005" fill="#ffffff" font-size="30" font-family="Arial">Estimated duration: 15.8 s</text>
+
+  <rect x="40" y="1080" width="1000" height="220" rx="24" fill="#1f2730"/>
+  <text x="90" y="1140" fill="#ffffff" font-size="28" font-family="Arial">WP1   37.77490, -122.41940   Alt: 30m</text>
+  <text x="90" y="1200" fill="#ffffff" font-size="28" font-family="Arial">WP2   37.77510, -122.41880   Alt: 35m</text>
+  <text x="90" y="1260" fill="#ffffff" font-size="28" font-family="Arial">WP3   37.77530, -122.41820   Alt: 35m</text>
+
+  <rect x="40" y="1340" width="490" height="110" rx="20" fill="#1565c0"/>
+  <text x="285" y="1410" fill="#ffffff" font-size="34" text-anchor="middle" font-family="Arial">Start mission</text>
+  <rect x="550" y="1340" width="490" height="110" rx="20" fill="#37474f"/>
+  <text x="795" y="1410" fill="#ffffff" font-size="34" text-anchor="middle" font-family="Arial">Abort - Hover</text>
+
+  <text x="540" y="1840" fill="#90a4ae" font-size="26" text-anchor="middle" font-family="Arial">Illustrative mock capture (Step 15 docs asset)</text>
+</svg>
+
