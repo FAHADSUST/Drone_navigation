@@ -1,0 +1,4 @@
+# Shell scripts must keep LF line endings so they run under bash (WSL2/Linux/macOS).
+# CRLF-terminated bash scripts fail with confusing "bad interpreter" / "\r" errors.
+*.sh text eol=lf
+

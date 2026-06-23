@@ -73,5 +73,22 @@ Short architecture decision records. One entry per significant choice:
 - **Rationale:** One policy shared by mock, DJI, and mission execution removes backend drift and makes
   safety behavior unit-testable off-device. Repositories stay as adapters that apply the same rules.
 
+## ADR-0007 — Add a second flight-control backend (PX4 / MAVLink) behind the same `DroneRepository`
+
+- **Status:** Accepted (Step P00; implementation begins P01+).
+- **Decision:** Implement the existing `DroneRepository` interface a **third** time against **PX4**
+  firmware over the **MAVLink** protocol, alongside `MockDroneRepository` and `DjiDroneRepository`.
+  MAVLink stays confined to `data/px4/`; `domain/` must gain **no** MAVLink imports, mirroring the
+  DJI boundary. Development targets **PX4 SITL** (Gazebo) so the whole track is hardware-free.
+- **Alternatives considered:** (a) A second, PX4-specific interface — rejected: it would defeat the
+  purpose of proving the abstraction. (b) MAVSDK's high-level API as the "backend interface" —
+  deferred to the P01 library evaluation.
+- **Rationale:** Re-implementing the *same* interface against an independent stack is the strongest
+  possible test of the abstraction: wherever the ViewModels/dashboard/planner need changes, that is a
+  concrete DJI-specific **leak** worth documenting. PX4 SITL removes the hardware/emulator limits that
+  constrain the DJI path, so this backend can always be demoed live.
+- **Abstraction-leak log (to be filled as they're found):** _none recorded yet — first candidates
+  expected around arming (P05) and offboard streaming-rate semantics (P06)._
+
 <!-- Add new ADRs above this line -->
 

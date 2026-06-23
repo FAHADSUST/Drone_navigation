@@ -5,6 +5,23 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step P00 — PX4 SITL environment (no app code)
+- Started the **second flight-control backend** track: PX4 firmware over the MAVLink protocol,
+  targeting the same `DroneRepository` interface as Mock/DJI (ADR-0007). No app code yet.
+- Added `tools/px4/` helper scripts: `setup.sh` (recursive PX4-Autopilot clone + platform toolchain
+  install) and `run_sitl.sh` (launches `make px4_sitl gz_x500` with a configurable simulated home
+  position via `PX4_HOME_LAT/LON/ALT`), plus `tools/px4/README.md`.
+- Added `docs/PX4-SETUP.md`: zero-to-autonomous-mission guide — WSL2/Linux/macOS setup, launching
+  SITL (with the current `gz_x500` new-Gazebo target and how to verify targets), `pxh> commander
+  takeoff/land`, connecting QGroundControl and flying a waypoint mission autonomously, the UDP ports
+  SITL exposes (14550 GCS / 14540 offboard-API / 4560 sim bridge) with a `mavlink status` verification
+  step, Windows↔WSL2↔emulator connectivity notes, and troubleshooting.
+- Extended `docs/GLOSSARY.md` with MAVLink, SITL, HITL, GCS and PX4 home position.
+- **Honesty note:** SITL wasn't run live on the Windows host (SITL needs the Linux build); ports/targets
+  are PX4's documented defaults with an explicit "observe with `mavlink status` and record" step.
+- **Concept introduced:** SITL — running real open-source flight firmware with no hardware, speaking
+  MAVLink over UDP; the hardware-free counterpart to DJI's on-aircraft simulator.
+
 ## Step 15 — Polish and final docs
 - Finalized `README.md`: hardware/mock guidance, screenshot assets, and cleaned feature matrix with
   explicit hardware-validation status wording.

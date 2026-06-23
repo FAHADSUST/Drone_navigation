@@ -81,3 +81,37 @@ For local control and physics, it's often easier to use **projected local metres
 a tangent plane). That's what the mock does internally. Converting lat/lon → metres is only accurate
 over short distances, which is fine for small drone missions but not for large-scale mapping.
 
+---
+
+# PX4 / MAVLink track
+
+Terms introduced by the second flight-control backend (PX4 firmware over the MAVLink protocol). Added
+per step as the concepts appear.
+
+## MAVLink
+A lightweight **message protocol** for talking to drones/robots, made of small binary packets
+(heartbeats, telemetry, commands) sent over a link such as UDP or serial. It is an **open standard**
+(<https://mavlink.io>), unlike DJI's proprietary SDK. In this project MAVLink is confined to
+`data/px4/`, exactly as DJI is confined to `data/dji/`. *(P00)*
+
+## SITL
+**Software In The Loop.** The real PX4 flight-control **firmware** run as an ordinary process on your
+computer, wired to a physics simulator (Gazebo) instead of real motors/sensors. It speaks the same
+MAVLink a real vehicle does, so the app can't tell the difference — but it needs **no hardware**.
+Contrast with DJI's on-aircraft simulator, which still needs a real aircraft. *(P00)*
+
+## HITL
+**Hardware In The Loop.** Like SITL but the firmware runs on the **real flight-controller board**,
+with the simulator feeding it simulated sensors. Closer to reality than SITL, but needs the hardware.
+This project uses SITL only. *(P00)*
+
+## GCS
+**Ground Control Station** — the operator-side software that monitors and commands a vehicle over
+MAVLink (mission planning, live telemetry, manual override). **QGroundControl** is the reference GCS
+we compare the app against. The app itself acts as a lightweight GCS-style MAVLink client. *(P00)*
+
+## Home position (PX4)
+The reference location PX4 records when it arms/takes off; it is the origin for local-frame position
+and the target for **Return-to-Launch**. In SITL it is seeded via `PX4_HOME_LAT/LON/ALT` (default:
+Zurich). Same idea as the app's existing *home point*, now set explicitly in the simulator. *(P00)*
+
