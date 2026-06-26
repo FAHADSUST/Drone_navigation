@@ -5,6 +5,25 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step P01 — Library choice + connectivity spike
+- Chose **mavlink-kotlin** (`com.divpundir.mavlink` `1.2.15`) as the MAVLink library (ADR-0008):
+  lightest option with **raw** typed-message access, Kotlin-native coroutines/unsigned types, and a
+  ready-made `connection-udp` module — vs dronefleet (Java, hand-rolled UDP) and MAVSDK (heavy, native
+  binary, hides raw messages).
+- Added `tools/mavlink-spike/`: a standalone **JVM console** harness (not part of the Android build)
+  that opens a UDP socket to SITL, streams a **GCS heartbeat at 1 Hz** ("send first"), decodes every
+  inbound frame, prints each **message type with its rate**, and announces target-system discovery.
+  Supports `client`/`server` UDP modes.
+- **Verified in this environment:** the spike compiles against `1.2.15`, and a loopback self-test
+  (server + client instances) decodes real MAVLink heartbeats over UDP and rate-reports them at ~1 Hz.
+  Connect semantics confirmed: client fails fast without a peer; server blocks until the first packet.
+  A **live SITL** stream still needs the Linux SITL build (not run on the Windows host).
+- Added `docs/MAVLINK-NOTES.md` (protocol cheat-sheet) documenting `HEARTBEAT` (fields, units, 1 Hz /
+  timeout rules, the "send first" rule) and the UDP transport semantics. Extended `docs/GLOSSARY.md`
+  with *heartbeat*.
+- **Concept introduced:** the heartbeat — MAVLink's keep-alive and identity beacon; the basis for
+  connection state and the reason a GCS must transmit before it receives.
+
 ## Step P00 — PX4 SITL environment (no app code)
 - Started the **second flight-control backend** track: PX4 firmware over the MAVLink protocol,
   targeting the same `DroneRepository` interface as Mock/DJI (ADR-0007). No app code yet.

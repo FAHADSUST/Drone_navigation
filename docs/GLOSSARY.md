@@ -115,3 +115,10 @@ The reference location PX4 records when it arms/takes off; it is the origin for 
 and the target for **Return-to-Launch**. In SITL it is seeded via `PX4_HOME_LAT/LON/ALT` (default:
 Zurich). Same idea as the app's existing *home point*, now set explicitly in the simulator. *(P00)*
 
+## Heartbeat
+A small MAVLink message every node broadcasts at **~1 Hz** to say "I'm alive and here's what I am"
+(vehicle type, autopilot, armed bit, flight mode, status). Its presence/absence defines whether the
+link is up: miss a few in a row and the peer is declared **disconnected**. A GCS must *send* its own
+heartbeat too — PX4 only streams telemetry once it has heard one ("send first"). Drives
+`ConnectionState`. *(P01)*
+

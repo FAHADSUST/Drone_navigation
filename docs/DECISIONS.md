@@ -90,5 +90,29 @@ Short architecture decision records. One entry per significant choice:
 - **Abstraction-leak log (to be filled as they're found):** _none recorded yet — first candidates
   expected around arming (P05) and offboard streaming-rate semantics (P06)._
 
+## ADR-0008 — MAVLink library choice: mavlink-kotlin
+
+- **Status:** Accepted (Step P01).
+- **Decision:** Use **`com.divpundir.mavlink` (mavlink-kotlin)** `1.2.15` for the PX4 backend.
+- **Alternatives considered:**
+
+  | Library | Language / style | Raw message access | UDP built in | Weight | Notes |
+  |---|---|---|---|---|---|
+  | **mavlink-kotlin** (`com.divpundir.mavlink`) | Kotlin-native, coroutine-friendly, unsigned types | ✅ full (`MavFrame` / typed `MavMessage`) | ✅ `connection-udp` (`UdpClient`/`UdpServer`) | light (pure JVM/KMP, no native) | Generated typed messages + explicit `sendV1/V2`; matches the app's Kotlin/coroutines/Flow stack. |
+  | dronefleet (`io.dronefleet.mavlink`) | Mature Java | ✅ full | ⚠️ stream-based; wrap a `DatagramSocket` yourself | light | Solid, but Java-idiomatic and you hand-roll UDP framing. |
+  | MAVSDK-Java | High-level plugin API | ❌ hides raw messages | via bundled `mavsdk_server` | heavy (ships a **native binary** per ABI) | Great for apps that want "takeoff()" not messages — the opposite of this track's goal, and awkward to bundle in an APK. |
+
+- **Rationale:** The track's explicit aim is to *see the protocol*, so a high-level SDK (MAVSDK) that
+  hides raw messages is disqualified despite its convenience. Between the two raw-access libraries,
+  mavlink-kotlin is the lightest fit for this codebase: Kotlin-native with `suspend`/Flow ergonomics,
+  first-class unsigned types (MAVLink is full of `uint8`/`uint16`), generated typed message classes,
+  **and a ready-made `connection-udp` module** — so no native binary and no hand-rolled UDP framing.
+  Verified concretely in P01: the spike compiles against `1.2.15` and a loopback run decodes real
+  heartbeats over UDP.
+- **Follow-ups / risks:** message send methods are inline-value-class based (`sendV1(UByte, UByte, T)`),
+  so the `data/px4/` layer will wrap them behind the domain-facing repository. If a future need for
+  MAVSDK's higher-level mission/offboard helpers appears, it can sit *behind* the same
+  `DroneRepository` without disturbing the domain.
+
 <!-- Add new ADRs above this line -->
 

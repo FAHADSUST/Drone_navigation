@@ -1,0 +1,5 @@
+# Standalone Gradle build artifacts — never commit these.
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
