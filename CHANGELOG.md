@@ -5,6 +5,25 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step P02 — Android transport layer
+- Added `data/px4/transport/`: `Px4MavlinkTransport`, a coroutine/Flow MAVLink-over-UDP transport that
+  opens a UDP client to SITL, streams a **1 Hz GCS heartbeat** ("send first"), exposes inbound frames
+  as `SharedFlow<MavlinkMessage>`, discovers the vehicle's system id, and auto-reconnects.
+- `ConnectionState` is derived from the **heartbeat-timeout** rule by `HeartbeatConnectionMonitor`
+  (Connecting → Connected on first heartbeat → Disconnected after 3 s of silence). The monitor's clock
+  is injectable, so it's unit-tested with virtual time (`HeartbeatConnectionMonitorTest`, 3 tests) —
+  no socket needed.
+- Debug settings gained a **PX4 (MAVLink SITL)** section: editable host/port (persisted in
+  `SettingsStore`, default `10.0.2.2:14550`) and a Connect/Disconnect control with a live connection
+  status readout, wired through `AppContainer.startPx4ConnectionTest`/`stopPx4ConnectionTest`.
+- Added mavlink-kotlin deps to the app (`api`/`definitions`/`connection-udp`, ADR-0008); confirmed the
+  KMP artifacts resolve for Android and the app compiles. MAVLink stays confined to `data/px4/`.
+- `domain/` unchanged (no MAVLink imports); Mock and DJI backends untouched; full unit-test suite green.
+- Docs: extended `docs/MAVLINK-NOTES.md` (Android transport + heartbeat-timeout state rule) and
+  `docs/PX4-SETUP.md` (app connection config: emulator `10.0.2.2:14550`, Connect/Disconnect flow).
+- **Concept introduced:** connection state as a function of heartbeat liveness, and the reconnecting
+  UDP transport that turns raw MAVLink bytes into a Flow the rest of the app can consume.
+
 ## Step P01 — Library choice + connectivity spike
 - Chose **mavlink-kotlin** (`com.divpundir.mavlink` `1.2.15`) as the MAVLink library (ADR-0008):
   lightest option with **raw** typed-message access, Kotlin-native coroutines/unsigned types, and a

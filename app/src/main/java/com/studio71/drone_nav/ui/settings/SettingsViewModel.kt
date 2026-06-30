@@ -8,6 +8,7 @@ import com.studio71.drone_nav.data.dji.SimulatorStatus
 import com.studio71.drone_nav.di.AppContainer
 import com.studio71.drone_nav.di.DataSource
 import com.studio71.drone_nav.di.ServiceLocator
+import com.studio71.drone_nav.domain.model.ConnectionState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,6 +51,14 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun disableSimulator() {
         container.disableSimulator()
     }
+
+    // --- PX4/MAVLink connectivity test (Step P02) ---
+    val px4ConnectionState: StateFlow<ConnectionState> = container.px4ConnectionState
+    val px4Host: String = container.px4Host
+    val px4Port: Int = container.px4Port
+
+    fun startPx4Test(host: String, port: Int) = container.startPx4ConnectionTest(host, port)
+    fun stopPx4Test() = container.stopPx4ConnectionTest()
 
     fun dismissMessage() {
         messages.value = null

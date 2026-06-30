@@ -34,6 +34,22 @@ introduces it. If it isn't here, the code shouldn't be sending or relying on it.
   - *Client* connects to a fixed peer and fails fast if it's absent.
   - *Server* binds and waits for the first inbound datagram to learn the peer, then replies.
 
+### Android transport (P02)
+
+`data/px4/transport/Px4MavlinkTransport` is the app-side implementation. It:
+
+- opens a **UDP client** connection to the configured `host:port` (emulator default `10.0.2.2:14550`);
+- streams the 1 Hz GCS heartbeat and exposes every inbound frame as a `SharedFlow<MavlinkMessage>`;
+- learns the vehicle's **system id** from its first non-GCS heartbeat (`targetSystem`);
+- derives `ConnectionState` from the **heartbeat-timeout rule** via `HeartbeatConnectionMonitor`:
+  `Connecting` → `Connected` on the first vehicle heartbeat → `Disconnected` after **3 s** with none.
+- **Auto-reconnects:** the outbound heartbeat send doubles as a liveness probe — when SITL stops, the
+  send throws (peer unreachable), the session ends, state goes `Disconnected`, and the transport
+  retries. Restarting SITL brings it back to `Connected`.
+
+The timeout logic is injected with a clock so it's unit-tested with virtual time
+(`HeartbeatConnectionMonitorTest`) — no socket required.
+
 ---
 
 ## `HEARTBEAT` (id 0) — P01

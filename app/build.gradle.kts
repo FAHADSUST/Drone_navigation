@@ -127,6 +127,11 @@ dependencies {
     implementation(project(":domain"))
     implementation(libs.kotlinx.coroutines.android)
 
+    // MAVLink for the PX4 backend (ADR-0008). Confined to data/px4/, exactly as DJI is to data/dji/.
+    implementation(libs.mavlink.api)
+    implementation(libs.mavlink.definitions)
+    implementation(libs.mavlink.connection.udp)
+
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)

@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.studio71.drone_nav.di.DataSource
+import com.studio71.drone_nav.domain.model.ConnectionState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,6 +105,70 @@ fun SettingsScreen(
             }
 
             SimulatorSection(viewModel)
+
+            Px4Section(viewModel)
+        }
+    }
+}
+
+@Composable
+private fun Px4Section(viewModel: SettingsViewModel) {
+    val connection by viewModel.px4ConnectionState.collectAsStateWithLifecycle()
+    var host by rememberSaveable { mutableStateOf(viewModel.px4Host) }
+    var port by rememberSaveable { mutableStateOf(viewModel.px4Port.toString()) }
+
+    Text("PX4 (MAVLink SITL)", style = MaterialTheme.typography.titleLarge)
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                "Open-protocol backend: talks to a PX4 flight stack over MAVLink/UDP. Runs against " +
+                    "SITL on your computer — no hardware. From the emulator the host is 10.0.2.2; " +
+                    "default GCS port is 14550 (see docs/PX4-SETUP.md).",
+                style = MaterialTheme.typography.bodySmall,
+            )
+
+            OutlinedTextField(
+                value = host, onValueChange = { host = it }, label = { Text("SITL host") },
+                singleLine = true, modifier = Modifier.fillMaxWidth(),
+            )
+            OutlinedTextField(
+                value = port, onValueChange = { port = it.filter(Char::isDigit) },
+                label = { Text("UDP port") },
+                singleLine = true, modifier = Modifier.fillMaxWidth(),
+            )
+
+            val statusColor = when (connection) {
+                ConnectionState.Connected -> Color(0xFF1B5E20)
+                ConnectionState.Connecting -> Color(0xFFE65100)
+                ConnectionState.Disconnected -> MaterialTheme.colorScheme.onSurfaceVariant
+            }
+            Text(
+                "Status: ${connection.name}",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = statusColor,
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(
+                    onClick = {
+                        val p = port.toIntOrNull()
+                        if (p != null) viewModel.startPx4Test(host.trim(), p)
+                    },
+                    enabled = connection == ConnectionState.Disconnected && port.toIntOrNull() != null,
+                    modifier = Modifier.weight(1f),
+                ) { Text("Connect") }
+                OutlinedButton(
+                    onClick = { viewModel.stopPx4Test() },
+                    enabled = connection != ConnectionState.Disconnected,
+                    modifier = Modifier.weight(1f),
+                ) { Text("Disconnect") }
+            }
         }
     }
 }

@@ -231,6 +231,21 @@ complete.
 
 The **exact working configuration** for this repo is recorded in §6/§7 as it is confirmed during P02.
 
+### App connection config (P02)
+
+The app connects as a MAVLink **UDP client**. Configure it in **Settings → PX4 (MAVLink SITL)**:
+
+| Setup | Host | Port |
+|---|---|---|
+| Emulator + SITL on the same host (or WSL2 mirrored networking) | `10.0.2.2` | `14550` |
+| SITL on a native Linux box, app on a device on the same LAN | that box's LAN IP (often via a MAVLink router) | `14550` |
+
+The Settings panel has a **Connect / Disconnect** button and a live **Status** readout
+(`Connecting` → `Connected` → `Disconnected`). Because the app **sends its heartbeat first**, PX4
+starts streaming back and Status flips to **Connected**; stop SITL and it returns to **Disconnected**
+within ~3 s (heartbeat timeout), then reconnects automatically when SITL restarts. If it never
+reaches Connected, try port `14540` and re-check `mavlink status` (§6).
+
 ---
 
 ## 8. Troubleshooting

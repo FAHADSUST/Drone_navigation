@@ -16,6 +16,8 @@ coroutines = "1.10.2"
 turbine = "1.2.0"
 # Google Maps Compose — verified latest on Maven Central (com.google.maps.android).
 mapsCompose = "6.6.0"
+# mavlink-kotlin — PX4/MAVLink backend (ADR-0008). Latest release verified on Maven Central.
+mavlinkKotlin = "1.2.15"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -50,6 +52,12 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine" }
 # Google Maps for Compose (pulls play-services-maps transitively from Google's Maven repo).
 maps-compose = { group = "com.google.maps.android", name = "maps-compose", version.ref = "mapsCompose" }
+
+# mavlink-kotlin (com.divpundir.mavlink) — PX4 backend. `api` = core types, `definitions` = generated
+# common/minimal messages + dialects, `connection-udp` = ready-made UDP client/server (ADR-0008).
+mavlink-api = { group = "com.divpundir.mavlink", name = "api", version.ref = "mavlinkKotlin" }
+mavlink-definitions = { group = "com.divpundir.mavlink", name = "definitions", version.ref = "mavlinkKotlin" }
+mavlink-connection-udp = { group = "com.divpundir.mavlink", name = "connection-udp", version.ref = "mavlinkKotlin" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

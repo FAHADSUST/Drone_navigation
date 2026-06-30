@@ -9,12 +9,19 @@ import com.studio71.drone_nav.data.dji.SdkState
 import com.studio71.drone_nav.data.dji.SimulatorStatus
 import com.studio71.drone_nav.data.mock.MockDroneRepository
 import com.studio71.drone_nav.data.mission.MissionStore
+import com.studio71.drone_nav.data.px4.transport.Px4MavlinkTransport
+import com.studio71.drone_nav.data.px4.transport.Px4TransportConfig
 import com.studio71.drone_nav.domain.DroneRepository
+import com.studio71.drone_nav.domain.model.ConnectionState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 
 /**
  * The app's dependency container and the **single place** where a concrete [DroneRepository]
@@ -96,6 +103,45 @@ class AppContainer(private val application: Application) {
     fun startDjiIfPossible() {
         val reason = DjiEnvironment.unavailableReason()
         if (reason != null) djiRegistrar.markUnavailable(reason) else djiRegistrar.register()
+    }
+
+    // --- PX4/MAVLink connectivity test (Step P02) --------------------------------------------
+    // A debug-only probe that opens the MAVLink UDP transport and surfaces its ConnectionState, so
+    // connectivity to a running SITL can be verified before the full Px4DroneRepository (P04).
+
+    /** Last-saved PX4 SITL host. */
+    val px4Host: String get() = settingsStore.px4Host
+
+    /** Last-saved PX4 SITL UDP port. */
+    val px4Port: Int get() = settingsStore.px4Port
+
+    private var px4Transport: Px4MavlinkTransport? = null
+    private var px4StateJob: Job? = null
+    private val _px4ConnectionState = MutableStateFlow(ConnectionState.Disconnected)
+
+    /** Live connection state of the PX4 connectivity test (Disconnected when the test isn't running). */
+    val px4ConnectionState: StateFlow<ConnectionState> = _px4ConnectionState.asStateFlow()
+
+    /** Persist [host]/[port] and open a MAVLink link to prove connectivity to SITL. */
+    fun startPx4ConnectionTest(host: String, port: Int) {
+        settingsStore.px4Host = host
+        settingsStore.px4Port = port
+        stopPx4ConnectionTest()
+        val transport = Px4MavlinkTransport(Px4TransportConfig(host, port), appScope)
+        px4Transport = transport
+        px4StateJob = transport.connectionState
+            .onEach { _px4ConnectionState.value = it }
+            .launchIn(appScope)
+        transport.start()
+    }
+
+    /** Close the connectivity-test link. */
+    fun stopPx4ConnectionTest() {
+        px4Transport?.stop()
+        px4Transport = null
+        px4StateJob?.cancel()
+        px4StateJob = null
+        _px4ConnectionState.value = ConnectionState.Disconnected
     }
 
     private companion object {
