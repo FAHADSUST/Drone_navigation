@@ -83,5 +83,63 @@ in P05. No new domain model is needed for the heartbeat itself.
 
 ---
 
+## Telemetry messages (P03)
+
+These four inbound messages are decoded and folded into the **existing** domain `Telemetry` by
+`data/px4/telemetry/` — **no new domain model was needed**. Units and frames are the classic MAVLink
+bug source, so they're spelled out here and enforced by fixture tests (`MavTelemetryDecoderTest`).
+
+> **Golden rule:** MAVLink integer position/velocity fields are **scaled integers** (e.g. `degrees ×
+> 1e7`, millimetres, cm/s). Decode = divide by the scale. Getting the scale wrong is silent and huge.
+
+### `GLOBAL_POSITION_INT` (id 33) — fused position + velocity
+
+The autopilot's best position/velocity estimate (EKF output), not raw GPS. This one message fills
+position, both altitudes, and velocity.
+
+| Field | Type | Unit / frame | Domain mapping |
+|---|---|---|---|
+| `lat` / `lon` | int32 | **degrees × 1e7** (WGS84) | `GpsFix.latitude/longitude` = `/1e7` |
+| `alt` | int32 | **millimetres**, MSL | `Altitude.msl` = `/1000` |
+| `relative_alt` | int32 | **millimetres**, above home | `Altitude.agl` = `/1000` |
+| `vx` / `vy` / `vz` | int16 | **cm/s**, **NED** (x=North, y=East, z=**Down**) | `Velocity.north/east` = `/100`; `up` = `-vz/100` |
+| `hdg` | uint16 | centidegrees (0–35999), 65535 = unknown | not mapped (yaw comes from `ATTITUDE`) |
+
+**Frame note:** MAVLink velocity is **Down-positive** (NED); the domain is **up-positive**, so `up = -vz`.
+
+### `ATTITUDE` (id 30) — orientation
+
+| Field | Type | Unit / frame | Domain mapping |
+|---|---|---|---|
+| `roll` / `pitch` / `yaw` | float | **radians**, body NED aeronautical frame (roll +right, pitch +nose-up, yaw about the down axis, 0 = North) | `Attitude` in **degrees**; yaw normalised to `[0, 360)` |
+| `rollspeed` / `pitchspeed` / `yawspeed` | float | rad/s | not mapped |
+
+Radians → degrees via `Math.toDegrees`. Yaw is wrapped to `[0, 360)` so the compass reads 0 = North.
+
+### `GPS_RAW_INT` (id 24) — raw GNSS receiver status
+
+Used for **fix quality + satellite count** only; the fused position comes from `GLOBAL_POSITION_INT`.
+
+| Field | Type | Unit / meaning | Domain mapping |
+|---|---|---|---|
+| `fix_type` | enum `GPS_FIX_TYPE` | 0/1 none, 2 = 2D, 3 = 3D, 4 = DGPS, 5 = RTK float, **6 = RTK fixed**, 7 static, 8 PPP | `GpsFix.isRtkFixed` = (`== RTK_FIXED`) |
+| `satellites_visible` | uint8 | satellite count, **255 = unknown** | `GpsFix.satellites` (255 → 0) |
+| `lat`/`lon`/`alt`, `eph`/`epv`, … | int32/uint16 | raw GNSS position + accuracy | not mapped (fused fields preferred) |
+
+### `SYS_STATUS` (id 1) — system status incl. battery
+
+| Field | Type | Unit / meaning | Domain mapping |
+|---|---|---|---|
+| `battery_remaining` | int8 | **percent** 0–100, **-1 = unknown** | `Telemetry.batteryPercent` (clamped 0–100; -1 → 0) |
+| `voltage_battery` | uint16 | millivolts (65535 = unknown) | not mapped |
+| `current_battery` | int16 | centiamps (-1 = unknown) | not mapped |
+| `onboard_control_sensors_*` | bitmask | present/enabled/health of subsystems | not mapped (candidate for pre-arm checks, P08) |
+
+### Assembly
+
+MAVLink spreads telemetry across these messages arriving at **different rates** (attitude fast,
+position a few Hz, `SYS_STATUS` ~1 Hz). `Px4TelemetryAssembler` keeps the latest of each field and
+rebuilds one `Telemetry` snapshot on every message — the standard GCS "latest value wins" model.
+
 <!-- Add new messages/commands above this line, newest-first within their step. -->
 

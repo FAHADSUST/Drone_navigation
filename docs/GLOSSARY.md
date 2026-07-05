@@ -122,3 +122,16 @@ link is up: miss a few in a row and the peer is declared **disconnected**. A GCS
 heartbeat too — PX4 only streams telemetry once it has heard one ("send first"). Drives
 `ConnectionState`. *(P01)*
 
+## NED / ENU
+Two conventions for a local tangent-plane coordinate frame. **NED** = North-East-**Down** (z points
+into the ground; used by MAVLink/PX4 for velocity and local position). **ENU** = East-North-**Up**
+(z points to the sky; used by ROS/Gazebo). The sign of the vertical axis flips between them — a
+constant source of bugs. This app's `Velocity` is **up-positive**, so decoding MAVLink NED velocity
+negates the Down component (`up = -vz`). *(P03)*
+
+## Scaled integers (degE7, mm, cm/s)
+MAVLink sends many fields as **integers pre-multiplied by a fixed scale** to avoid floats on the wire:
+latitude/longitude as **degrees × 1e7** (`degE7`), altitudes in **millimetres**, velocities in
+**cm/s**, angles sometimes in **centidegrees**. Decoding is just dividing by the scale — but using the
+wrong scale is silent and off by orders of magnitude. *(P03)*
+

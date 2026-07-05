@@ -87,8 +87,11 @@ Short architecture decision records. One entry per significant choice:
   possible test of the abstraction: wherever the ViewModels/dashboard/planner need changes, that is a
   concrete DJI-specific **leak** worth documenting. PX4 SITL removes the hardware/emulator limits that
   constrain the DJI path, so this backend can always be demoed live.
-- **Abstraction-leak log (to be filled as they're found):** _none recorded yet — first candidates
-  expected around arming (P05) and offboard streaming-rate semantics (P06)._
+- **Abstraction-leak log (to be filled as they're found):**
+  - **P03 — none.** All PX4 telemetry (position, altitude, attitude, velocity, GPS fix, battery)
+    decoded cleanly into the existing `Telemetry`/`GpsFix`/`Altitude`/`Attitude`/`Velocity` models with
+    **no domain change** — the only adaptation was unit/frame conversion inside `data/px4/`. First real
+    leak candidates still expected around arming (P05) and offboard streaming-rate semantics (P06).
 
 ## ADR-0008 — MAVLink library choice: mavlink-kotlin
 
