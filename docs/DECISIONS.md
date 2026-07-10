@@ -92,6 +92,16 @@ Short architecture decision records. One entry per significant choice:
     decoded cleanly into the existing `Telemetry`/`GpsFix`/`Altitude`/`Attitude`/`Velocity` models with
     **no domain change** — the only adaptation was unit/frame conversion inside `data/px4/`. First real
     leak candidates still expected around arming (P05) and offboard streaming-rate semantics (P06).
+  - **P04 — one minor UI leak (cosmetic, in debug settings only).** The **telemetry dashboard and
+    `TelemetryViewModel` needed no change** — they bind to the `DroneRepository` interface via
+    `RepositorySwitch`, so selecting PX4 lit up the unchanged dashboard with live SITL data. The one
+    place that had baked in a DJI assumption was the settings source-picker label:
+    `if (candidate == DataSource.MOCK) "Mock" else "DJI aircraft"` assumed exactly `{MOCK, DJI}` and
+    would have mislabelled PX4 as "DJI aircraft". **Fix:** replaced with an exhaustive `when`. The
+    enum-exhaustive `when`s in `AppContainer` (`createRepository`/`isSourceAvailable`) and
+    `SettingsViewModel.subtitle` are compile-enforced extension points, not leaks — adding a source is
+    supposed to touch exactly those. Net: the core abstraction held; the only real leak was a two-way
+    label assumption in the debug UI.
 
 ## ADR-0008 — MAVLink library choice: mavlink-kotlin
 

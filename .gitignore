@@ -30,6 +30,8 @@ local.properties
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
+# GitHub Copilot IDE state — churny, machine-local, never commit
+/.idea/copilotDiffState.xml
 
 # Keystore / signing / secrets — NEVER commit
 *.jks

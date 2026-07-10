@@ -246,6 +246,10 @@ starts streaming back and Status flips to **Connected**; stop SITL and it return
 within ~3 s (heartbeat timeout), then reconnects automatically when SITL restarts. If it never
 reaches Connected, try port `14540` and re-check `mavlink status` (§6).
 
+From **P04**, **PX4** also appears as a runtime **Data source** in Settings (alongside Mock and DJI).
+Select it to bind the telemetry dashboard to live SITL data — the dashboard itself is unchanged; it
+just observes whichever `DroneRepository` is active.
+
 ---
 
 ## 8. Troubleshooting

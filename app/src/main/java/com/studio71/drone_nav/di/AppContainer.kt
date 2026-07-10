@@ -9,6 +9,7 @@ import com.studio71.drone_nav.data.dji.SdkState
 import com.studio71.drone_nav.data.dji.SimulatorStatus
 import com.studio71.drone_nav.data.mock.MockDroneRepository
 import com.studio71.drone_nav.data.mission.MissionStore
+import com.studio71.drone_nav.data.px4.Px4DroneRepository
 import com.studio71.drone_nav.data.px4.transport.Px4MavlinkTransport
 import com.studio71.drone_nav.data.px4.transport.Px4TransportConfig
 import com.studio71.drone_nav.domain.DroneRepository
@@ -50,12 +51,15 @@ class AppContainer(private val application: Application) {
     private fun createRepository(source: DataSource): DroneRepository = when (source) {
         DataSource.MOCK -> MockDroneRepository(appScope)
         DataSource.DJI -> DjiDroneRepository(appScope)
+        DataSource.PX4 -> Px4DroneRepository.create(Px4TransportConfig(settingsStore.px4Host, settingsStore.px4Port), appScope)
     }
 
     /** Whether a source can actually be used on this run (guards the switch so it never crashes). */
     fun isSourceAvailable(source: DataSource): Boolean = when (source) {
         DataSource.MOCK -> true
         DataSource.DJI -> DJI_REPO_IMPLEMENTED && DjiEnvironment.isDjiPossible()
+        // PX4 is always available: it needs no hardware/SDK — just a reachable SITL/router.
+        DataSource.PX4 -> true
     }
 
     private val repositorySwitch = RepositorySwitch(

@@ -5,6 +5,24 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step P04 — Px4DroneRepository wired in
+- Added `data/px4/Px4DroneRepository`: the **third** `DroneRepository` implementation, wiring the
+  MAVLink transport to `Px4TelemetryAssembler` (inbound frames → domain `Telemetry`) and passing the
+  heartbeat-driven `ConnectionState` straight through. Flight commands return an honest "not yet"
+  failure (arming/takeoff in P05, offboard in P06).
+- Extracted a small `MavlinkTransport` interface so the repository is unit-tested with an in-memory
+  fake — no socket (`Px4DroneRepositoryTest`, 5 tests: starts transport, folds telemetry, mirrors
+  connection→flight state, honest command failures, dispose stops transport).
+- Registered PX4 as the third DI source: `DataSource.PX4`, `AppContainer.createRepository`/
+  `isSourceAvailable` (always available — no hardware), and a runtime radio row in Settings. Selecting
+  it binds the **unchanged** telemetry dashboard to live SITL data.
+- **Abstraction-leak finding (ADR-0007):** the dashboard/ViewModel needed **no change**; the only leak
+  was a cosmetic `if (candidate == MOCK) … else "DJI aircraft"` label in the settings picker that
+  assumed exactly `{MOCK, DJI}` — generalised to an exhaustive `when`.
+- Full unit suite + `assembleDebug` green; Mock and DJI untouched; `domain/` still MAVLink-free.
+- **Concept introduced:** the payoff of the swappable `DroneRepository` — a whole new flight stack
+  drives the existing UI by satisfying one interface.
+
 ## Step P03 — Telemetry decode into existing domain models
 - Added `data/px4/telemetry/`: `MavTelemetryDecoder` (pure per-message mappers) + `Px4TelemetryAssembler`
   (folds the message stream into one `Telemetry` snapshot). Decodes `GLOBAL_POSITION_INT` (position,

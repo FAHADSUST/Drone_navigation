@@ -96,7 +96,11 @@ fun SettingsScreen(
 
             DataSource.entries.forEach { candidate ->
                 SourceRow(
-                    title = if (candidate == DataSource.MOCK) "Mock (simulated)" else "DJI aircraft",
+                    title = when (candidate) {
+                        DataSource.MOCK -> "Mock (simulated)"
+                        DataSource.DJI -> "DJI aircraft"
+                        DataSource.PX4 -> "PX4 (MAVLink SITL)"
+                    },
                     subtitle = viewModel.subtitle(candidate),
                     selected = source == candidate,
                     enabled = viewModel.isAvailable(candidate),

@@ -57,11 +57,11 @@ class Px4MavlinkTransport(
     heartbeatTimeoutMs: Long = DEFAULT_HEARTBEAT_TIMEOUT_MS,
     private val reconnectDelayMs: Long = DEFAULT_RECONNECT_DELAY_MS,
     private val now: () -> Long = System::currentTimeMillis,
-) {
+) : MavlinkTransport {
     private val monitor = HeartbeatConnectionMonitor(timeoutMs = heartbeatTimeoutMs, now = now)
 
     /** Connection state, derived from heartbeat liveness. */
-    val connectionState: StateFlow<ConnectionState> = monitor.state
+    override val connectionState: StateFlow<ConnectionState> = monitor.state
 
     private val _messages = MutableSharedFlow<MavlinkMessage>(
         extraBufferCapacity = 256,
@@ -69,12 +69,12 @@ class Px4MavlinkTransport(
     )
 
     /** Every inbound MAVLink frame. Hot; late collectors see messages from the point they subscribe. */
-    val messages: SharedFlow<MavlinkMessage> = _messages.asSharedFlow()
+    override val messages: SharedFlow<MavlinkMessage> = _messages.asSharedFlow()
 
     private val _targetSystem = MutableStateFlow<UByte?>(null)
 
     /** The vehicle's MAVLink system id, learned from its first heartbeat (null until discovered). */
-    val targetSystem: StateFlow<UByte?> = _targetSystem.asStateFlow()
+    override val targetSystem: StateFlow<UByte?> = _targetSystem.asStateFlow()
 
     private var supervisor: Job? = null
 
@@ -83,7 +83,7 @@ class Px4MavlinkTransport(
     private var activeConnection: MavConnection? = null
 
     /** Open the link and start streaming. Idempotent. */
-    fun start() {
+    override fun start() {
         if (supervisor != null) return
         supervisor = scope.launch {
             launch { monitor.run() }
@@ -95,7 +95,7 @@ class Px4MavlinkTransport(
     }
 
     /** Close the link and stop streaming. */
-    fun stop() {
+    override fun stop() {
         val s = supervisor
         supervisor = null
         runCatching { activeConnection?.close() } // unblock any in-flight blocking next()

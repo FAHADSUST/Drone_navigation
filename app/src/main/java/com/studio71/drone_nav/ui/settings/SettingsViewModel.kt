@@ -38,6 +38,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
             isAvailable(dataSource) -> "Real DJI aircraft via MSDK V5."
             else -> DjiEnvironment.unavailableReason() ?: "DJI data source is not available in this build."
         }
+        DataSource.PX4 -> "PX4 flight stack over MAVLink/UDP. Hardware-free against SITL " +
+            "(configure host/port below)."
     }
 
     fun select(dataSource: DataSource) {

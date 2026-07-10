@@ -10,5 +10,8 @@ enum class DataSource {
 
     /** Real DJI MSDK V5 integration — arm64 device + connected aircraft. Added in Step 08. */
     DJI,
+
+    /** PX4 flight stack over MAVLink/UDP — hardware-free against SITL. Added in Step P04. */
+    PX4,
 }
 
