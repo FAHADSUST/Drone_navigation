@@ -147,3 +147,14 @@ Offboard*. It's encoded in `HEARTBEAT.custom_mode` (plus base_mode flags) and de
 vehicle will accept: for example, streamed offboard setpoints (P06) are only honoured in **Offboard**
 mode. *(P05)*
 
+## Offboard
+PX4's mode where the aircraft follows **setpoints streamed from an external computer/app** (position,
+velocity or attitude) instead of onboard autonomy or manual sticks — the app's equivalent of DJI's
+virtual stick. Setpoints must already be streaming **before** the mode is entered and continuously
+after, or PX4 failsafes. *(P06)*
+
+## Setpoint
+A single commanded target the flight controller tracks. Here it's a **body-frame velocity + yaw-rate**,
+sent as `SET_POSITION_TARGET_LOCAL_NED` at ~20 Hz. Releasing the sticks streams a **zero** setpoint
+(hover). *(P06)*
+

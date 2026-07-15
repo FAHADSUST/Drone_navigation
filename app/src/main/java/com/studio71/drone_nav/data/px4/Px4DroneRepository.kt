@@ -3,6 +3,7 @@ package com.studio71.drone_nav.data.px4
 import com.divpundir.mavlink.definitions.common.ExtendedSysState
 import com.divpundir.mavlink.definitions.minimal.Heartbeat
 import com.studio71.drone_nav.data.px4.command.Px4Commander
+import com.studio71.drone_nav.data.px4.offboard.Px4OffboardController
 import com.studio71.drone_nav.data.px4.telemetry.MavTelemetryDecoder
 import com.studio71.drone_nav.data.px4.telemetry.Px4TelemetryAssembler
 import com.studio71.drone_nav.data.px4.transport.MavlinkTransport
@@ -56,6 +57,12 @@ class Px4DroneRepository(
 
     private val tracker = Px4FlightStateTracker()
     private val commander = Px4Commander(transport, targetSystem = { transport.targetSystem.value })
+    private val offboard = Px4OffboardController(
+        transport = transport,
+        commander = commander,
+        targetSystemProvider = { transport.targetSystem.value },
+        scope = repoScope,
+    )
 
     init {
         // Fold every inbound MAVLink message into telemetry, and use HEARTBEAT (armed) +
@@ -104,16 +111,28 @@ class Px4DroneRepository(
         return commander.land()
     }
 
-    override suspend fun enableVirtualStick(): CommandResult = notYet("Offboard control")
+    /**
+     * Enter **offboard** control (PX4's virtual-stick equivalent). Streaming starts first, then the
+     * mode switch is requested — a rejection (e.g. no setpoints yet, wrong state) surfaces to the user.
+     */
+    override suspend fun enableVirtualStick(): CommandResult {
+        if (connection.value != ConnectionState.Connected) {
+            return CommandResult.failure(CommandError.NotConnected, "No PX4 connection")
+        }
+        return offboard.enable()
+    }
 
-    override suspend fun disableVirtualStick(): CommandResult = notYet("Offboard control")
+    /** Leave offboard cleanly: zero setpoints, switch to Hold, stop streaming. */
+    override suspend fun disableVirtualStick(): CommandResult = offboard.disable()
 
-    override suspend fun sendStick(command: StickCommand): CommandResult = notYet("Offboard control")
-
-    private fun notYet(label: String): CommandResult = CommandResult.failure(
-        CommandError.Unknown,
-        "$label is not available on the PX4 backend yet (arrives in step P05/P06).",
-    )
+    /** Update the streamed velocity setpoint from a stick input. */
+    override suspend fun sendStick(command: StickCommand): CommandResult {
+        if (!offboard.isEnabled) {
+            return CommandResult.failure(CommandError.VirtualStickNotEnabled, "Enable offboard control first")
+        }
+        offboard.update(command)
+        return CommandResult.Success
+    }
 
     companion object {
         /** Build a repository backed by a real UDP MAVLink transport. */

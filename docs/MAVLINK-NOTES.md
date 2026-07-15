@@ -199,5 +199,52 @@ timeout → `Timeout` failure.
 | Pre-arm checks | Handled on-aircraft | Reported via `COMMAND_ACK` `DENIED` — must be surfaced |
 | Modelled as | `FlightState` with no armed state | `FlightState.Armed` added (documented leak, ADR-0007) |
 
+## Offboard control (P06)
+
+PX4's **offboard** mode is the equivalent of DJI's virtual stick: the app **streams setpoints** the
+flight controller tracks. The app's `StickCommand` is mapped to streamed **velocity** setpoints.
+
+### `SET_POSITION_TARGET_LOCAL_NED` (84) — streamed at ~20 Hz
+
+| Field | Meaning / units |
+|---|---|
+| `target_system` / `target_component` | Vehicle + autopilot component **1** |
+| `coordinate_frame` | **`MAV_FRAME_BODY_NED`** (8): body FRD — x=forward, y=right, z=down, relative to heading |
+| `type_mask` | Bitmask of fields to **ignore**. We ignore position + acceleration + absolute yaw, leaving **velocity + yaw-rate** |
+| `vx` / `vy` / `vz` | Velocity, **m/s**, in the chosen frame |
+| `yaw_rate` | **rad/s** (clockwise +) |
+
+`type_mask` = `X|Y|Z_IGNORE` (position) + `AX|AY|AZ_IGNORE` (accel) + `YAW_IGNORE` = **0x5C7**; so
+`vx/vy/vz` and `yaw_rate` are the only active fields.
+
+**Stick → setpoint (body frame):** `pitch → vx` (forward), `roll → vy` (right), `throttle → -vz`
+(up-stick = climb, but Down is negative), `yaw → yaw_rate`. Full-scale: **5 m/s** horizontal,
+**3 m/s** vertical, **1.5 rad/s** yaw. Releasing to neutral = zero velocity = **hover**.
+
+### `MAV_CMD_DO_SET_MODE` (176) — switch PX4 flight mode
+
+- **param1** = base_mode = `MAV_MODE_FLAG_CUSTOM_MODE_ENABLED` (1)
+- **param2** = PX4 **main** mode; **param3** = sub mode.
+- **Offboard** = main mode **6**. **Hold** = `AUTO` (4) / `LOITER` sub (3), used on release so the
+  aircraft holds position.
+
+### Protocol rules this backend obeys
+
+1. **Stream before mode.** Setpoints must already be arriving (**> 2 Hz**) *before* `DO_SET_MODE`→
+   Offboard, or PX4 refuses / immediately drops out. We stream a warm-up burst (~0.5 s) first.
+2. **Keep streaming above the minimum rate.** ~20 Hz. **Stopping the stream triggers PX4's offboard
+   failsafe** (Hold/RTL) — which is exactly the wanted behaviour on link loss.
+3. **Release cleanly.** Zero the setpoints, switch to **Hold**, then stop streaming.
+
+### Offboard vs DJI virtual stick
+
+| | DJI virtual stick | PX4 offboard |
+|---|---|---|
+| Enable | `enableVirtualStick()` — one call | Stream setpoints, **then** `DO_SET_MODE`→Offboard |
+| Rate requirement | SDK-managed cadence | App **must** stream > 2 Hz continuously |
+| Stop behaviour | Send neutral / disable | **Stopping the stream = failsafe** |
+| Frame | BODY | `MAV_FRAME_BODY_NED` (matched) |
+| UI | joystick | **same joystick, reused unchanged** |
+
 <!-- Add new messages/commands above this line, newest-first within their step. -->
 

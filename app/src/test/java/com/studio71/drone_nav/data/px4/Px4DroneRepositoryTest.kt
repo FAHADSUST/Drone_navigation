@@ -95,14 +95,14 @@ class Px4DroneRepositoryTest {
     }
 
     @Test
-    fun `commands are rejected while disconnected and offboard is not yet implemented`() = runTest {
+    fun `commands are rejected while disconnected`() = runTest {
         val transport = FakeTransport()
         val repo = Px4DroneRepository(transport, backgroundScope)
 
         // Disconnected: take-off/land blocked by the flight-state machine.
         assertFalse(repo.takeOff().isSuccess)
         assertFalse(repo.land().isSuccess)
-        // Offboard control arrives in P06.
+        // Offboard: no connection, and no stick before enabling.
         assertFalse(repo.enableVirtualStick().isSuccess)
         assertFalse(repo.sendStick(com.studio71.drone_nav.domain.model.StickCommand.NEUTRAL).isSuccess)
     }

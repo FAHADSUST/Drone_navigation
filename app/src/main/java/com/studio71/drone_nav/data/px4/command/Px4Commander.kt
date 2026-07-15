@@ -46,11 +46,24 @@ class Px4Commander(
     suspend fun land(): CommandResult =
         sendCommand(MavCmd.NAV_LAND, "Land")
 
+    /**
+     * Switch PX4 flight mode via `DO_SET_MODE`. [mainMode] is a PX4 custom **main** mode
+     * (e.g. Offboard=6, Auto=4); [subMode] a sub-mode (e.g. Auto.Loiter=3).
+     */
+    suspend fun setMode(mainMode: Float, subMode: Float = 0f): CommandResult =
+        sendCommand(
+            MavCmd.DO_SET_MODE, "Set flight mode",
+            param1 = MAV_MODE_FLAG_CUSTOM_MODE_ENABLED,
+            param2 = mainMode,
+            param3 = subMode,
+        )
+
     private suspend fun sendCommand(
         command: MavCmd,
         label: String,
         param1: Float = 0f,
         param2: Float = 0f,
+        param3: Float = 0f,
         param7: Float = 0f,
     ): CommandResult {
         val system = targetSystem()
@@ -63,6 +76,7 @@ class Px4Commander(
             confirmation = 0u
             this.param1 = param1
             this.param2 = param2
+            this.param3 = param3
             this.param7 = param7
         }
 
@@ -104,6 +118,9 @@ class Px4Commander(
         /** MAV_COMP_ID_AUTOPILOT1. */
         val AUTOPILOT_COMPONENT: UByte = 1u
         const val DEFAULT_TIMEOUT_MS = 3_000L
+
+        /** MAV_MODE_FLAG_CUSTOM_MODE_ENABLED — tells the autopilot to read the custom mode fields. */
+        private const val MAV_MODE_FLAG_CUSTOM_MODE_ENABLED = 1f
     }
 }
 

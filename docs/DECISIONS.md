@@ -110,6 +110,11 @@ Short architecture decision records. One entry per significant choice:
     `CommandError.SdkError`'s doc was generalised from "DJI implementation only" to "DJI or PX4" (a
     stale-comment leak). This is exactly the kind of finding the track is meant to surface: re-modelling
     against PX4 revealed a DJI-shaped hole in the shared state machine.
+  - **P06 — none.** The existing `StickCommand` and the **on-screen joystick UI drove PX4 offboard
+    unchanged** — the same normalised `[-1,1]` axes map to streamed body-frame velocity setpoints. The
+    PX4-specific parts (stream-before-mode, the ~2 Hz minimum rate, `MAV_FRAME_BODY_NED`, and
+    stream-stop-as-failsafe) are all confined to `data/px4/offboard/`. So the control abstraction held;
+    the protocol differences stayed a detail of the backend, exactly as intended.
 
 ## ADR-0008 — MAVLink library choice: mavlink-kotlin
 

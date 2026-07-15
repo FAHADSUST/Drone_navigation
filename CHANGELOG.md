@@ -5,6 +5,23 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step P06 — Offboard control (virtual-stick equivalent)
+- Added `data/px4/offboard/Px4OffboardController`: maps the existing `StickCommand` to streamed
+  `SET_POSITION_TARGET_LOCAL_NED` **velocity + yaw-rate** setpoints in `MAV_FRAME_BODY_NED` (body FRD),
+  streamed at ~20 Hz. `enableVirtualStick()` streams a warm-up burst **then** requests Offboard via
+  `DO_SET_MODE`; `disableVirtualStick()` zeroes setpoints, switches to Hold (AUTO.LOITER), and stops
+  streaming; `sendStick()` updates the streamed setpoint. Losing the link stops the stream → PX4
+  offboard failsafe.
+- Wired all three into `Px4DroneRepository`; the **same on-screen joysticks are reused unchanged** (no
+  UI/ViewModel change — recorded as "no leak" in ADR-0007). Added `Px4Commander.setMode` (DO_SET_MODE).
+- Tests (`Px4OffboardControllerTest`, 5, no live connection): stick→velocity mapping, BODY_NED frame +
+  velocity/yaw-rate type-mask, stream-then-enter-offboard on ACCEPTED, rejection leaves it disabled,
+  and connection loss disables offboard. Full suite + `assembleDebug` green.
+- Docs: `docs/MAVLINK-NOTES.md` (SET_POSITION_TARGET_LOCAL_NED, DO_SET_MODE, the streaming/rate/frame
+  rules, offboard-vs-DJI table); `docs/GLOSSARY.md` (offboard, setpoint).
+- **Concept introduced:** offboard control — streamed setpoints with a hard **stream-before-mode** and
+  **minimum-rate** requirement, where stopping the stream is itself the failsafe.
+
 ## Step P05 — Arming, takeoff and landing
 - Implemented `takeOff()` (arm → `NAV_TAKEOFF`) and `land()` (`NAV_LAND`) on `Px4DroneRepository` via a
   new `Px4Commander` that sends `COMMAND_LONG` and awaits the matching `COMMAND_ACK`, mapping
