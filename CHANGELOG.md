@@ -5,6 +5,24 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step P05 — Arming, takeoff and landing
+- Implemented `takeOff()` (arm → `NAV_TAKEOFF`) and `land()` (`NAV_LAND`) on `Px4DroneRepository` via a
+  new `Px4Commander` that sends `COMMAND_LONG` and awaits the matching `COMMAND_ACK`, mapping
+  `MAV_RESULT` to `CommandResult` — successes, concrete rejection reasons (e.g. pre-arm `DENIED`), and
+  timeouts all surface; never a silent no-op. The ack is subscribed **before** send to avoid the race.
+- Modelled PX4 **arming explicitly**: added `FlightState.Armed` (documented as an abstraction leak in
+  ADR-0007 — DJI hides arming, so the DJI-shaped domain lacked this state). `Px4FlightStateTracker`
+  derives flight state from `HEARTBEAT` (SAFETY_ARMED bit) + `EXTENDED_SYS_STATE` (landed state).
+- Added `MavlinkTransport.send`, and decoder helpers `isArmed`/`landedState`. `FlightRules.canTakeOff`
+  now allows `Armed`; `CommandError.SdkError` doc generalised to DJI-or-PX4.
+- Tests (no live connection): `Px4CommanderTest` (5 — accepted/denied/timeout/wrong-ack/no-system),
+  `Px4FlightStateTrackerTest` (3 — full progression, armed-on-ground, disconnect reset), a HEARTBEAT
+  armed-bit fixture test, and `FlightRulesTest` `Armed` cases. Full suite + `assembleDebug` green.
+- Docs: `docs/MAVLINK-NOTES.md` (COMMAND_LONG/ACK, ARM_DISARM/NAV_TAKEOFF/NAV_LAND, EXTENDED_SYS_STATE,
+  arming-vs-DJI table); `docs/GLOSSARY.md` (arming, flight mode).
+- **Concept introduced:** arming — PX4's explicit, pre-arm-checked step before flight — and the
+  command/acknowledgement protocol (`COMMAND_LONG` → `COMMAND_ACK`).
+
 ## Step P04 — Px4DroneRepository wired in
 - Added `data/px4/Px4DroneRepository`: the **third** `DroneRepository` implementation, wiring the
   MAVLink transport to `Px4TelemetryAssembler` (inbound frames → domain `Telemetry`) and passing the

@@ -102,6 +102,14 @@ Short architecture decision records. One entry per significant choice:
     `SettingsViewModel.subtitle` are compile-enforced extension points, not leaks — adding a source is
     supposed to touch exactly those. Net: the core abstraction held; the only real leak was a two-way
     label assumption in the debug UI.
+  - **P05 — one domain change (documented leak): `FlightState.Armed` added.** The original `FlightState`
+    was modelled on DJI, which **hides arming**, so it had no armed-on-ground state. PX4 exposes arming
+    as an explicit, safety-critical step, so the domain gained `Armed` (purely additive — mock and DJI
+    never enter it; their `when`s are statements, so nothing broke; the dashboard renders `FlightState`
+    generically, so no UI change). Also: `FlightRules.canTakeOff` now allows `Armed`, and
+    `CommandError.SdkError`'s doc was generalised from "DJI implementation only" to "DJI or PX4" (a
+    stale-comment leak). This is exactly the kind of finding the track is meant to surface: re-modelling
+    against PX4 revealed a DJI-shaped hole in the shared state machine.
 
 ## ADR-0008 — MAVLink library choice: mavlink-kotlin
 

@@ -103,6 +103,17 @@ class Px4MavlinkTransport(
         monitor.onDisconnected()
     }
 
+    /** Send one message (v1) to the vehicle. Returns false if there is no open connection. */
+    override suspend fun <T : MavMessage<T>> send(message: T): Boolean = withContext(ioDispatcher) {
+        val connection = activeConnection ?: return@withContext false
+        try {
+            connection.sendV1(GCS_SYSTEM_ID, GCS_COMPONENT_ID, message)
+            true
+        } catch (_: IOException) {
+            false
+        }
+    }
+
     /** One connect→stream→teardown cycle. Returns when the session ends (error or cancellation). */
     private suspend fun runSessionOnce() = withContext(ioDispatcher) {
         val connection = UdpClientMavConnection(config.host, config.port, dialect)

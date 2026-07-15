@@ -12,6 +12,14 @@ enum class FlightState {
     /** Connected, on the ground, ready to take off. */
     Ready,
 
+    /**
+     * Connected, on the ground, **armed** — motors are live and the aircraft can take off at any
+     * moment. PX4 exposes arming as an explicit, safety-critical step before flight; DJI hides it
+     * inside its take-off action. Modelling it here keeps that difference visible (see ADR-0007 /
+     * docs/MAVLINK-NOTES.md). Backends that hide arming (mock/DJI) simply never enter this state.
+     */
+    Armed,
+
     /** Auto take-off in progress (climbing to the initial hover altitude). */
     TakingOff,
 

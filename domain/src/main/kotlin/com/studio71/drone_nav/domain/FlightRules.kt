@@ -11,9 +11,9 @@ import com.studio71.drone_nav.domain.model.FlightState
  */
 object FlightRules {
 
-    /** Take-off is only valid from the ground when ready. */
+    /** Take-off is only valid from the ground when ready (or already armed on the ground). */
     fun canTakeOff(state: FlightState): Boolean =
-        state == FlightState.Ready || state == FlightState.Landed
+        state == FlightState.Ready || state == FlightState.Landed || state == FlightState.Armed
 
     /** Landing is only valid while airborne. */
     fun canLand(state: FlightState): Boolean =

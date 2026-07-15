@@ -1,11 +1,17 @@
 package com.studio71.mavspike
 
+import com.divpundir.mavlink.api.MavBitmaskValue
 import com.divpundir.mavlink.api.MavEnumValue
 import com.divpundir.mavlink.api.MavMessage
 import com.divpundir.mavlink.definitions.common.Attitude
 import com.divpundir.mavlink.definitions.common.GpsFixType
 import com.divpundir.mavlink.definitions.common.GpsRawInt
 import com.divpundir.mavlink.definitions.common.SysStatus
+import com.divpundir.mavlink.definitions.minimal.Heartbeat
+import com.divpundir.mavlink.definitions.minimal.MavAutopilot
+import com.divpundir.mavlink.definitions.minimal.MavModeFlag
+import com.divpundir.mavlink.definitions.minimal.MavState
+import com.divpundir.mavlink.definitions.minimal.MavType
 import com.divpundir.mavlink.definitions.standard.GlobalPositionInt
 
 /**
@@ -72,10 +78,30 @@ fun main() {
         currentBattery = 500               // 5.0 A
     }
 
+    // HEARTBEAT (0): armed vehicle (SAFETY_ARMED set).
+    val heartbeatArmed = Heartbeat {
+        type = MavEnumValue.of(MavType.QUADROTOR)
+        autopilot = MavEnumValue.of(MavAutopilot.PX4)
+        baseMode = MavBitmaskValue.of(MavModeFlag.SAFETY_ARMED, MavModeFlag.CUSTOM_MODE_ENABLED)
+        systemStatus = MavEnumValue.of(MavState.ACTIVE)
+        mavlinkVersion = 3u
+    }
+
+    // HEARTBEAT (0): disarmed vehicle (SAFETY_ARMED clear).
+    val heartbeatDisarmed = Heartbeat {
+        type = MavEnumValue.of(MavType.QUADROTOR)
+        autopilot = MavEnumValue.of(MavAutopilot.PX4)
+        baseMode = MavBitmaskValue.of(MavModeFlag.CUSTOM_MODE_ENABLED)
+        systemStatus = MavEnumValue.of(MavState.STANDBY)
+        mavlinkVersion = 3u
+    }
+
     println("GLOBAL_POSITION_INT = ${hex(globalPosition)}")
     println("ATTITUDE            = ${hex(attitude)}")
     println("GPS_RAW_INT_RTK     = ${hex(gpsRtk)}")
     println("GPS_RAW_INT_3D      = ${hex(gps3d)}")
     println("SYS_STATUS          = ${hex(sysStatus)}")
+    println("HEARTBEAT_ARMED     = ${hex(heartbeatArmed)}")
+    println("HEARTBEAT_DISARMED  = ${hex(heartbeatDisarmed)}")
 }
 

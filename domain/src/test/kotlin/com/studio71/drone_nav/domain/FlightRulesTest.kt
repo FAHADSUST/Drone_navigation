@@ -14,6 +14,7 @@ class FlightRulesTest {
     fun `takeoff allowed only from ready or landed`() {
         assertTrue(FlightRules.canTakeOff(FlightState.Ready))
         assertTrue(FlightRules.canTakeOff(FlightState.Landed))
+        assertTrue(FlightRules.canTakeOff(FlightState.Armed)) // PX4: already armed on the ground
         assertFalse(FlightRules.canTakeOff(FlightState.Flying))
         assertFalse(FlightRules.canTakeOff(FlightState.TakingOff))
         assertFalse(FlightRules.canTakeOff(FlightState.Landing))
@@ -25,6 +26,7 @@ class FlightRulesTest {
         assertTrue(FlightRules.canLand(FlightState.Flying))
         assertTrue(FlightRules.canLand(FlightState.TakingOff))
         assertFalse(FlightRules.canLand(FlightState.Ready))
+        assertFalse(FlightRules.canLand(FlightState.Armed)) // armed on the ground: disarm, don't "land"
         assertFalse(FlightRules.canLand(FlightState.Landed))
         assertFalse(FlightRules.canLand(FlightState.Disconnected))
     }

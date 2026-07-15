@@ -20,7 +20,7 @@ enum class CommandError {
     /** The command did not complete within its timeout. */
     Timeout,
 
-    /** The underlying SDK reported an error (DJI implementation only). */
+    /** The underlying flight SDK / stack reported an error or rejected the command (DJI or PX4). */
     SdkError,
 
     /** Anything else. */

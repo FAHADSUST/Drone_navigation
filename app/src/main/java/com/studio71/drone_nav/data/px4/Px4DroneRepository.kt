@@ -1,11 +1,16 @@
 package com.studio71.drone_nav.data.px4
 
+import com.divpundir.mavlink.definitions.common.ExtendedSysState
+import com.divpundir.mavlink.definitions.minimal.Heartbeat
+import com.studio71.drone_nav.data.px4.command.Px4Commander
+import com.studio71.drone_nav.data.px4.telemetry.MavTelemetryDecoder
 import com.studio71.drone_nav.data.px4.telemetry.Px4TelemetryAssembler
 import com.studio71.drone_nav.data.px4.transport.MavlinkTransport
 import com.studio71.drone_nav.data.px4.transport.Px4MavlinkTransport
 import com.studio71.drone_nav.data.px4.transport.Px4TransportConfig
 import com.studio71.drone_nav.di.DisposableRepository
 import com.studio71.drone_nav.domain.DroneRepository
+import com.studio71.drone_nav.domain.FlightRules
 import com.studio71.drone_nav.domain.model.CommandError
 import com.studio71.drone_nav.domain.model.CommandResult
 import com.studio71.drone_nav.domain.model.ConnectionState
@@ -25,12 +30,11 @@ import kotlinx.coroutines.flow.onEach
  * PX4/MAVLink implementation of the **same** [DroneRepository] the mock and DJI backends implement.
  *
  * It wires the MAVLink [transport] to the telemetry decoder: inbound frames are folded by
- * [Px4TelemetryAssembler] into the existing domain [Telemetry], and connection state is passed
- * straight through from the heartbeat-driven transport. That's the whole P04 story — the unchanged
- * dashboard lights up with live SITL data purely because this class satisfies the interface.
+ * [Px4TelemetryAssembler] into the existing domain [Telemetry], HEARTBEAT/EXTENDED_SYS_STATE drive
+ * the [Px4FlightStateTracker], and connection state is passed straight through.
  *
- * Flight commands (arming/takeoff/land in P05, offboard sticks in P06) return an honest "not yet"
- * failure for now — never a silent no-op.
+ * [takeOff]/[land] are implemented via [Px4Commander] (arm → take-off, and land). Offboard stick
+ * control (P06) still returns an honest "not yet" failure — never a silent no-op.
  */
 class Px4DroneRepository(
     private val transport: MavlinkTransport,
@@ -50,19 +54,26 @@ class Px4DroneRepository(
 
     override val connection: StateFlow<ConnectionState> = transport.connectionState
 
+    private val tracker = Px4FlightStateTracker()
+    private val commander = Px4Commander(transport, targetSystem = { transport.targetSystem.value })
+
     init {
-        // Fold every inbound MAVLink message into the running Telemetry snapshot.
+        // Fold every inbound MAVLink message into telemetry, and use HEARTBEAT (armed) +
+        // EXTENDED_SYS_STATE (landed state) to drive the flight-state machine.
         transport.messages
-            .onEach { frame -> _telemetry.value = assembler.accept(frame.message) }
+            .onEach { frame ->
+                val message = frame.message
+                _telemetry.value = assembler.accept(message)
+                when (message) {
+                    is Heartbeat -> _flightState.value = tracker.onArmed(MavTelemetryDecoder.isArmed(message))
+                    is ExtendedSysState -> _flightState.value = tracker.onLandedState(MavTelemetryDecoder.landedState(message))
+                }
+            }
             .launchIn(repoScope)
 
-        // Derive a minimal flight state from the link. Arming / in-air detection arrives in P05;
-        // until then, "connected" maps to Ready (on the ground) which is honest for a fresh SITL.
+        // Connection changes reset/refresh the flight state (disconnect clears stale armed/flying).
         transport.connectionState
-            .onEach { state ->
-                _flightState.value =
-                    if (state == ConnectionState.Connected) FlightState.Ready else FlightState.Disconnected
-            }
+            .onEach { state -> _flightState.value = tracker.onConnected(state == ConnectionState.Connected) }
             .launchIn(repoScope)
 
         transport.start()
@@ -73,11 +84,25 @@ class Px4DroneRepository(
         job.cancel()
     }
 
-    // --- Commands: implemented in later steps (P05 arming/takeoff/land, P06 offboard sticks) ---
+    // --- Commands ---
 
-    override suspend fun takeOff(): CommandResult = notYet("Take off")
+    /**
+     * Arm, then command an auto take-off. PX4 requires **arming before flight** (unlike DJI, which
+     * hides it), so this is two MAVLink commands; an arm rejection (e.g. failed pre-arm checks) is
+     * surfaced immediately instead of silently proceeding.
+     */
+    override suspend fun takeOff(): CommandResult {
+        FlightRules.takeOffViolation(_flightState.value)?.let { return it }
+        val armed = commander.arm()
+        if (!armed.isSuccess) return armed
+        return commander.takeoff()
+    }
 
-    override suspend fun land(): CommandResult = notYet("Land")
+    /** Command an auto land at the current position (PX4 disarms on touchdown). */
+    override suspend fun land(): CommandResult {
+        FlightRules.landViolation(_flightState.value)?.let { return it }
+        return commander.land()
+    }
 
     override suspend fun enableVirtualStick(): CommandResult = notYet("Offboard control")
 

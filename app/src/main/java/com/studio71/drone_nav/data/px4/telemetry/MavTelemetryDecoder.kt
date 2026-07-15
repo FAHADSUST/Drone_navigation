@@ -1,9 +1,13 @@
 package com.studio71.drone_nav.data.px4.telemetry
 
 import com.divpundir.mavlink.definitions.common.Attitude as MavAttitude
+import com.divpundir.mavlink.definitions.common.ExtendedSysState
 import com.divpundir.mavlink.definitions.common.GpsFixType
 import com.divpundir.mavlink.definitions.common.GpsRawInt
+import com.divpundir.mavlink.definitions.common.MavLandedState
 import com.divpundir.mavlink.definitions.common.SysStatus
+import com.divpundir.mavlink.definitions.minimal.Heartbeat
+import com.divpundir.mavlink.definitions.minimal.MavModeFlag
 import com.divpundir.mavlink.definitions.standard.GlobalPositionInt
 import com.studio71.drone_nav.domain.model.Altitude
 import com.studio71.drone_nav.domain.model.Attitude
@@ -72,6 +76,17 @@ object MavTelemetryDecoder {
     /** Remaining battery, 0..100. Raw `batteryRemaining` is int8 percent; **-1 = unknown → 0**. */
     fun batteryPercent(m: SysStatus): Int =
         m.batteryRemaining.toInt().let { if (it < 0) 0 else it }.coerceIn(0, 100)
+
+    // HEARTBEAT (id 0) — the armed bit lives in base_mode.
+
+    /** True when the vehicle is **armed** (motors live). Reads `MAV_MODE_FLAG_SAFETY_ARMED` (0x80). */
+    fun isArmed(m: Heartbeat): Boolean = MavModeFlag.SAFETY_ARMED in m.baseMode.flags
+
+    // EXTENDED_SYS_STATE (id 245) — landed/takeoff/in-air/landing phase.
+
+    /** The vehicle's landed state, or null if undefined/unknown. Drives take-off/flying/landing. */
+    fun landedState(m: ExtendedSysState): MavLandedState? =
+        m.landedState.entry?.takeUnless { it == MavLandedState.UNDEFINED }
 
     private fun normalizeDegrees(deg: Double): Double = ((deg % 360.0) + 360.0) % 360.0
 

@@ -27,6 +27,8 @@ class MavTelemetryDecoderTest {
     private val gpsRawIntRtkBytes = "15CD5B07000000004C52401C44F41705407207000000000000000000060E"
     private val gpsRawInt3dBytes = "15CD5B07000000004C52401C44F417054072070000000000000000000309"
     private val sysStatusBytes = "00000000000000000000000000007030F40100000000000000000000000057"
+    private val heartbeatArmedBytes = "00000000020C810403"
+    private val heartbeatDisarmedBytes = "00000000020C010303"
 
     @Test
     fun `GLOBAL_POSITION_INT decodes position, altitude and velocity with correct units`() {
@@ -78,6 +80,14 @@ class MavTelemetryDecoderTest {
     fun `SYS_STATUS reports remaining battery percent`() {
         val m = SysStatus.deserialize(hex(sysStatusBytes))
         assertEquals(87, MavTelemetryDecoder.batteryPercent(m))
+    }
+
+    @Test
+    fun `HEARTBEAT armed bit decodes from base_mode`() {
+        val armed = com.divpundir.mavlink.definitions.minimal.Heartbeat.deserialize(hex(heartbeatArmedBytes))
+        val disarmed = com.divpundir.mavlink.definitions.minimal.Heartbeat.deserialize(hex(heartbeatDisarmedBytes))
+        assertTrue(MavTelemetryDecoder.isArmed(armed))
+        assertFalse(MavTelemetryDecoder.isArmed(disarmed))
     }
 
     @Test

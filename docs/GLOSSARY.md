@@ -135,3 +135,15 @@ latitude/longitude as **degrees × 1e7** (`degE7`), altitudes in **millimetres**
 **cm/s**, angles sometimes in **centidegrees**. Decoding is just dividing by the scale — but using the
 wrong scale is silent and off by orders of magnitude. *(P03)*
 
+## Arming
+Making the motors "live" so the aircraft can fly. On PX4 this is an **explicit, safety-gated step**:
+pre-arm checks (GPS/EKF/sensors/battery) must pass, it's commanded with `MAV_CMD_COMPONENT_ARM_DISARM`,
+and the armed state shows up in the `HEARTBEAT`'s `SAFETY_ARMED` bit. DJI hides arming inside its
+take-off action. Modelled here as `FlightState.Armed`. *(P05)*
+
+## Flight mode
+The autopilot's active control mode — for PX4 e.g. *Manual, Position, Hold, Mission, Takeoff, Land,
+Offboard*. It's encoded in `HEARTBEAT.custom_mode` (plus base_mode flags) and decides what inputs the
+vehicle will accept: for example, streamed offboard setpoints (P06) are only honoured in **Offboard**
+mode. *(P05)*
+

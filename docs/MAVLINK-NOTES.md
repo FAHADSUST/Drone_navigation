@@ -141,5 +141,63 @@ MAVLink spreads telemetry across these messages arriving at **different rates** 
 position a few Hz, `SYS_STATUS` ~1 Hz). `Px4TelemetryAssembler` keeps the latest of each field and
 rebuilds one `Telemetry` snapshot on every message — the standard GCS "latest value wins" model.
 
+## Commands & arming (P05)
+
+PX4 requires **arming before flight** — an explicit, safety-critical step that DJI's SDK hides inside
+its take-off action. This backend models it explicitly.
+
+### Command transport: `COMMAND_LONG` (76) + `COMMAND_ACK` (77)
+
+Commands go out as `COMMAND_LONG` and are confirmed by `COMMAND_ACK`. `Px4Commander` subscribes to the
+ack stream **before** sending (closing the send/receive race), matches the ack by command id, and maps
+`MAV_RESULT` to a domain `CommandResult`.
+
+`COMMAND_LONG` key fields:
+
+| Field | Meaning |
+|---|---|
+| `target_system` / `target_component` | Who: the vehicle system id (learned from `HEARTBEAT`) + autopilot component **1** (`MAV_COMP_ID_AUTOPILOT1`) |
+| `command` | Which `MAV_CMD` |
+| `confirmation` | 0 for the first transmission |
+| `param1..7` | Command-specific (units per command) |
+
+`COMMAND_ACK.result` (`MAV_RESULT`): `ACCEPTED`(0) / `IN_PROGRESS`(5) → success; `TEMPORARILY_REJECTED`(1)
+/ `DENIED`(2) / `UNSUPPORTED`(3) / `FAILED`(4) → surfaced as failures with the reason. No ack within the
+timeout → `Timeout` failure.
+
+### `MAV_CMD_COMPONENT_ARM_DISARM` (400)
+
+- **param1** = 1 arm, 0 disarm. (param2 = 21196 forces arm/disarm; not used here.)
+- Arming runs PX4's **pre-arm checks** (GPS/EKF/sensors/battery). If they fail, PX4 returns
+  `COMMAND_ACK` with `DENIED` — surfaced to the user, never silently swallowed.
+
+### `MAV_CMD_NAV_TAKEOFF` (22)
+
+- Auto take-off. **param7** = altitude; we send **NaN** to use the vehicle's default `MIS_TAKEOFF_ALT`,
+  which avoids the AMSL-vs-relative ambiguity of a literal altitude in a `COMMAND_LONG` (no frame field).
+- Sent **after** arming (matching MAVSDK's `arm()` → `takeoff()` sequence).
+
+### `MAV_CMD_NAV_LAND` (21)
+
+- Auto land at the current position. PX4 descends and **disarms on touchdown**.
+
+### Arming / flight phase from telemetry
+
+- **Armed** ← `HEARTBEAT.base_mode & MAV_MODE_FLAG_SAFETY_ARMED (0x80)`.
+- **Flight phase** ← `EXTENDED_SYS_STATE` (245) `landed_state`: `ON_GROUND` / `TAKEOFF` / `IN_AIR` /
+  `LANDING` (PX4 streams this at ~1 Hz on the GCS link).
+- `Px4FlightStateTracker` folds them into the domain `FlightState`:
+  connected & disarmed → `Ready`; armed on the ground → **`Armed`**; `TAKEOFF` → `TakingOff`;
+  `IN_AIR` → `Flying`; `LANDING` → `Landing`. On disconnect it resets so no stale "flying" is shown.
+
+### PX4 arming vs DJI (the concept DJI hides)
+
+| | DJI MSDK | PX4 / MAVLink |
+|---|---|---|
+| Arming | Hidden inside `KeyStartTakeoff` (the SDK arms for you) | Explicit `COMPONENT_ARM_DISARM`; a distinct state |
+| Take-off | One action key | Arm, **then** `NAV_TAKEOFF` (two commands) |
+| Pre-arm checks | Handled on-aircraft | Reported via `COMMAND_ACK` `DENIED` — must be surfaced |
+| Modelled as | `FlightState` with no armed state | `FlightState.Armed` added (documented leak, ADR-0007) |
+
 <!-- Add new messages/commands above this line, newest-first within their step. -->
 

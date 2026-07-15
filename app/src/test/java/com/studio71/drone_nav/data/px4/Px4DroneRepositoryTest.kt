@@ -35,6 +35,7 @@ class Px4DroneRepositoryTest {
         var stopped = false
         override fun start() { started = true }
         override fun stop() { stopped = true }
+        override suspend fun <T : com.divpundir.mavlink.api.MavMessage<T>> send(message: T): Boolean = true
     }
 
     /** Minimal MavFrame wrapper so tests can hand the repository a decoded message. */
@@ -94,12 +95,14 @@ class Px4DroneRepositoryTest {
     }
 
     @Test
-    fun `commands fail honestly until later steps`() = runTest {
+    fun `commands are rejected while disconnected and offboard is not yet implemented`() = runTest {
         val transport = FakeTransport()
         val repo = Px4DroneRepository(transport, backgroundScope)
 
+        // Disconnected: take-off/land blocked by the flight-state machine.
         assertFalse(repo.takeOff().isSuccess)
         assertFalse(repo.land().isSuccess)
+        // Offboard control arrives in P06.
         assertFalse(repo.enableVirtualStick().isSuccess)
         assertFalse(repo.sendStick(com.studio71.drone_nav.domain.model.StickCommand.NEUTRAL).isSuccess)
     }
