@@ -246,5 +246,74 @@ flight controller tracks. The app's `StickCommand` is mapped to streamed **veloc
 | Frame | BODY | `MAV_FRAME_BODY_NED` (matched) |
 | UI | joystick | **same joystick, reused unchanged** |
 
-<!-- Add new messages/commands above this line, newest-first within their step. -->
+## Mission protocol (P07)
 
+PX4 mission execution here is **flight-stack-owned autonomy**: the app uploads waypoints once, then PX4
+flies and reports progress. This contrasts with `MissionExecutor` (app-guided closed-loop sticks).
+
+### Upload handshake (MAVLink mission protocol)
+
+1. App sends `MISSION_COUNT` with total item count.
+2. PX4 requests each item via `MISSION_REQUEST_INT` (or legacy `MISSION_REQUEST`).
+3. App replies with `MISSION_ITEM_INT` for the requested sequence.
+4. PX4 sends terminal `MISSION_ACK` (`MAV_MISSION_ACCEPTED` on success).
+5. App sends `MAV_CMD_MISSION_START` (as `COMMAND_LONG`) to begin execution.
+
+`Px4MissionRunner` supports out-of-order/retried requests and enforces timeouts for request/ack waits.
+
+### `MISSION_COUNT` (44)
+
+| Field | Meaning |
+|---|---|
+| `target_system` / `target_component` | Vehicle + autopilot component 1 |
+| `count` | Number of mission items (uint16) |
+| `mission_type` | `MISSION` |
+
+### `MISSION_REQUEST_INT` (51) / `MISSION_REQUEST` (40)
+
+| Field | Meaning |
+|---|---|
+| `seq` | Requested item index (uint16) |
+| `mission_type` | `MISSION` |
+
+`MISSION_REQUEST` is deprecated in MAVLink but still handled for compatibility; response is still
+`MISSION_ITEM_INT`.
+
+### `MISSION_ITEM_INT` (73)
+
+| Field | Unit / meaning |
+|---|---|
+| `seq` | Item index (uint16) |
+| `frame` | `MAV_FRAME_GLOBAL_RELATIVE_ALT_INT` |
+| `command` | First item `NAV_TAKEOFF`, remaining `NAV_WAYPOINT` |
+| `x` / `y` | latitude/longitude as **degrees × 1e7** (int32) |
+| `z` | altitude in metres (float), relative to home in this frame |
+| `current` | 0 for all uploaded items |
+| `autocontinue` | 1 |
+| `mission_type` | `MISSION` |
+
+### `MISSION_ACK` (47)
+
+| Field | Meaning |
+|---|---|
+| `type` | `MAV_MISSION_RESULT` (`MAV_MISSION_ACCEPTED` success; others are failures) |
+| `mission_type` | `MISSION` |
+
+Timeout waiting for `MISSION_REQUEST*` or `MISSION_ACK` is surfaced as `CommandError.Timeout`.
+
+### Start + progress
+
+- Start command: `MAV_CMD_MISSION_START` (`COMMAND_LONG`) after successful upload.
+- Progress messages:
+  - `MISSION_CURRENT` (42): `seq`, `total`, `mission_state` (`ACTIVE`/`COMPLETE`/etc.)
+  - `MISSION_ITEM_REACHED` (46): reached item `seq`
+- Planner progress comes from these stack reports (`MissionProgress`), not app-side dead reckoning.
+
+### Autonomy-model contrast (explicit)
+
+- **P07 native mission:** upload once; PX4 executes; app monitors progress and can abort to Hold.
+- **Step 13 executor:** app continuously computes and sends stick setpoints each cycle.
+
+This is the core conceptual difference between flight-stack-owned and app-owned autonomy.
+
+<!-- Add new messages/commands above this line, newest-first within their step. -->

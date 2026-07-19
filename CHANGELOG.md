@@ -5,6 +5,26 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step P07 — Mission upload and execution (MAVLink mission protocol)
+- Added optional capability `mission/NativeMissionRunner` and `MissionProgress` so backends with
+  flight-stack-native missions can expose upload/start/abort + stack-reported progress without forcing
+  this into the base `DroneRepository` contract.
+- Implemented `data/px4/mission/Px4MissionRunner`: mission upload handshake
+  `MISSION_COUNT` → `MISSION_REQUEST(_INT)` / `MISSION_ITEM_INT` transfer → terminal `MISSION_ACK`,
+  then mission start via `MAV_CMD_MISSION_START`. Handles request retries/out-of-order seq, and surfaces
+  upload/ack timeouts and rejections as honest `CommandResult` failures.
+- Wired `Px4DroneRepository` to implement `NativeMissionRunner` by delegation. Abort now maps to
+  **Hold** (`DO_SET_MODE` AUTO.LOITER), preserving the always-available "Abort → hold" behavior.
+- Planner integration: `MissionPlannerViewModel` now detects `NativeMissionRunner` at runtime and uses
+  native mission flow when present; otherwise it keeps the legacy `MissionExecutor` path unchanged.
+  Progress is driven from PX4 `MISSION_CURRENT` / `MISSION_ITEM_REACHED` reports.
+- Tests: `Px4MissionRunnerTest` (4) validates upload/start happy path, denial handling, request-timeout,
+  and mission-progress state updates from status messages. Full unit suite + `assembleDebug` green.
+- Docs: expanded `docs/MAVLINK-NOTES.md` with mission-protocol messages/fields/timing and updated
+  `docs/DECISIONS.md` (ADR-0009 + P07 abstraction leak note) and `docs/GLOSSARY.md`.
+- **Concept introduced:** flight-stack-owned autonomy via the MAVLink mission protocol, contrasted with
+  app-owned closed-loop waypoint following.
+
 ## Step P06 — Offboard control (virtual-stick equivalent)
 - Added `data/px4/offboard/Px4OffboardController`: maps the existing `StickCommand` to streamed
   `SET_POSITION_TARGET_LOCAL_NED` **velocity + yaw-rate** setpoints in `MAV_FRAME_BODY_NED` (body FRD),
@@ -307,4 +327,6 @@ what changed and the drone-domain concept it introduced, if any.
 - **Concept introduced:** the mock-vs-hardware split that makes the whole app runnable without a drone.
 
 <!-- Add new steps above this line -->
+
+
 

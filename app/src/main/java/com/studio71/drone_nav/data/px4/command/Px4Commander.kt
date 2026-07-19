@@ -46,6 +46,15 @@ class Px4Commander(
     suspend fun land(): CommandResult =
         sendCommand(MavCmd.NAV_LAND, "Land")
 
+    /** Start the uploaded mission from [firstItem] to [lastItem] (inclusive). */
+    suspend fun startMission(firstItem: Float = 0f, lastItem: Float = 0f): CommandResult =
+        sendCommand(
+            MavCmd.MISSION_START,
+            "Start mission",
+            param1 = firstItem,
+            param2 = lastItem,
+        )
+
     /**
      * Switch PX4 flight mode via `DO_SET_MODE`. [mainMode] is a PX4 custom **main** mode
      * (e.g. Offboard=6, Auto=4); [subMode] a sub-mode (e.g. Auto.Loiter=3).
@@ -123,4 +132,3 @@ class Px4Commander(
         private const val MAV_MODE_FLAG_CUSTOM_MODE_ENABLED = 1f
     }
 }
-

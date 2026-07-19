@@ -115,6 +115,12 @@ Short architecture decision records. One entry per significant choice:
     PX4-specific parts (stream-before-mode, the ~2 Hz minimum rate, `MAV_FRAME_BODY_NED`, and
     stream-stop-as-failsafe) are all confined to `data/px4/offboard/`. So the control abstraction held;
     the protocol differences stayed a detail of the backend, exactly as intended.
+  - **P07 — one planner-layer leak.** `DroneRepository` intentionally had no mission upload/start API
+    (it was shaped around manual commands + telemetry), so the planner could only run the in-app
+    `MissionExecutor`. PX4 mission protocol needs a distinct flow (upload handshakes + stack-reported
+    progress), so the planner now checks an optional `NativeMissionRunner` capability and uses it when
+    present. This is a real finding: the original abstraction covered command-level control well, but it
+    did not model autonomy ownership (app-guided vs flight-stack-guided).
 
 ## ADR-0008 — MAVLink library choice: mavlink-kotlin
 
@@ -140,5 +146,18 @@ Short architecture decision records. One entry per significant choice:
   MAVSDK's higher-level mission/offboard helpers appears, it can sit *behind* the same
   `DroneRepository` without disturbing the domain.
 
-<!-- Add new ADRs above this line -->
+## ADR-0009 — Two autonomy paths: app-guided executor and stack-native mission protocol
 
+- **Status:** Accepted (Step P07).
+- **Decision:** Keep the existing app-guided `MissionExecutor` path over `DroneRepository` for broad
+  backend coverage, and add an **optional** `NativeMissionRunner` capability for backends that can
+  upload/start missions natively (PX4 MAVLink mission protocol).
+- **Alternatives considered:**
+  1. Expand `DroneRepository` with mission-upload/start/abort APIs for every backend.
+  2. Keep only `MissionExecutor` and never expose stack-native missions.
+- **Rationale:** The two autonomy ownership models are materially different and both worth preserving:
+  app-guided execution is transparent and backend-agnostic; stack-native execution is how PX4 missions
+  are flown in production. Making native mission optional avoids forcing impossible promises on backends
+  that don't support it while still letting the planner use the stronger path when present.
+
+<!-- Add new ADRs above this line -->

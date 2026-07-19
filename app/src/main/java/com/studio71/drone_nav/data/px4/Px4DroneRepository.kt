@@ -3,6 +3,7 @@ package com.studio71.drone_nav.data.px4
 import com.divpundir.mavlink.definitions.common.ExtendedSysState
 import com.divpundir.mavlink.definitions.minimal.Heartbeat
 import com.studio71.drone_nav.data.px4.command.Px4Commander
+import com.studio71.drone_nav.data.px4.mission.Px4MissionRunner
 import com.studio71.drone_nav.data.px4.offboard.Px4OffboardController
 import com.studio71.drone_nav.data.px4.telemetry.MavTelemetryDecoder
 import com.studio71.drone_nav.data.px4.telemetry.Px4TelemetryAssembler
@@ -16,8 +17,11 @@ import com.studio71.drone_nav.domain.model.CommandError
 import com.studio71.drone_nav.domain.model.CommandResult
 import com.studio71.drone_nav.domain.model.ConnectionState
 import com.studio71.drone_nav.domain.model.FlightState
+import com.studio71.drone_nav.domain.model.Mission
 import com.studio71.drone_nav.domain.model.StickCommand
 import com.studio71.drone_nav.domain.model.Telemetry
+import com.studio71.drone_nav.mission.MissionProgress
+import com.studio71.drone_nav.mission.NativeMissionRunner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -34,14 +38,15 @@ import kotlinx.coroutines.flow.onEach
  * [Px4TelemetryAssembler] into the existing domain [Telemetry], HEARTBEAT/EXTENDED_SYS_STATE drive
  * the [Px4FlightStateTracker], and connection state is passed straight through.
  *
- * [takeOff]/[land] are implemented via [Px4Commander] (arm → take-off, and land). Offboard stick
- * control (P06) still returns an honest "not yet" failure — never a silent no-op.
+ * [takeOff]/[land] are implemented via [Px4Commander] (arm → take-off, and land).
+ * Offboard stick control (P06) is handled by [Px4OffboardController].
+ * Native mission upload/execution (P07) is handled by [Px4MissionRunner].
  */
 class Px4DroneRepository(
     private val transport: MavlinkTransport,
     scope: CoroutineScope,
     private val assembler: Px4TelemetryAssembler = Px4TelemetryAssembler(),
-) : DroneRepository, DisposableRepository {
+) : DroneRepository, NativeMissionRunner, DisposableRepository {
 
     // Own child job so dispose() cancels our collectors deterministically.
     private val job = SupervisorJob()
@@ -63,6 +68,14 @@ class Px4DroneRepository(
         targetSystemProvider = { transport.targetSystem.value },
         scope = repoScope,
     )
+    private val missions = Px4MissionRunner(
+        transport = transport,
+        commander = commander,
+        targetSystem = { transport.targetSystem.value },
+        scope = repoScope,
+    )
+
+    override val missionProgress: StateFlow<MissionProgress> = missions.missionProgress
 
     init {
         // Fold every inbound MAVLink message into telemetry, and use HEARTBEAT (armed) +
@@ -134,10 +147,15 @@ class Px4DroneRepository(
         return CommandResult.Success
     }
 
+    // --- Native mission execution (P07) ---
+
+    override suspend fun uploadAndStart(mission: Mission): CommandResult = missions.uploadAndStart(mission)
+
+    override suspend fun abortMission(): CommandResult = missions.abortMission()
+
     companion object {
         /** Build a repository backed by a real UDP MAVLink transport. */
         fun create(config: Px4TransportConfig, scope: CoroutineScope): Px4DroneRepository =
             Px4DroneRepository(Px4MavlinkTransport(config, scope), scope)
     }
 }
-

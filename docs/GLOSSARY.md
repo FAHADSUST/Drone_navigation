@@ -158,3 +158,9 @@ A single commanded target the flight controller tracks. Here it's a **body-frame
 sent as `SET_POSITION_TARGET_LOCAL_NED` at ~20 Hz. Releasing the sticks streams a **zero** setpoint
 (hover). *(P06)*
 
+## MAVLink mission protocol
+The upload/execution handshake used by PX4/QGroundControl for autonomous waypoint missions:
+`MISSION_COUNT` → repeated `MISSION_REQUEST(_INT)` / `MISSION_ITEM_INT` transfer → terminal
+`MISSION_ACK`, then execution status via `MISSION_CURRENT` / `MISSION_ITEM_REACHED`. Unlike the
+app-guided `MissionExecutor`, here the **flight stack** owns trajectory following; the app uploads,
+starts, monitors progress, and can abort to Hold. *(P07)*
