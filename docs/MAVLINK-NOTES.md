@@ -316,4 +316,34 @@ Timeout waiting for `MISSION_REQUEST*` or `MISSION_ACK` is surfaced as `CommandE
 
 This is the core conceptual difference between flight-stack-owned and app-owned autonomy.
 
+## Safety + failsafe parity (P08)
+
+PX4 now applies the same domain safety policy as mock/DJI where it makes sense, plus PX4-specific
+failure semantics:
+
+- **Takeoff safety prechecks (`SafetyPolicy.takeOffViolation`)**
+  - blocks if satellites `< minSatellitesForTakeoff`
+  - blocks if battery `< minBatteryPercentForTakeoff`
+  - these happen **before** arming command transmission.
+
+- **Stick safety (`SafetyPolicy.stickViolation`)**
+  - blocks climb input above max AGL
+  - blocks horizontal stick beyond max distance-from-home once home is known
+  - enforced on PX4 `sendStick()` just like other backends.
+
+- **Connection loss during offboard**
+  - repository explicitly returns `NotConnected` on stick send if link is not `Connected`
+  - offboard stream loop stops on link loss, letting PX4 trigger its own offboard failsafe.
+
+- **Rejected mode/command transitions**
+  - `COMMAND_ACK` rejects (`DENIED`, `FAILED`, etc.) are surfaced as `CommandResult.Failure`
+    with user-visible messages (never silent).
+  - includes pre-arm check failures (`COMPONENT_ARM_DISARM` denied).
+
+- **Always-available abort → hold**
+  - native mission abort maps to `DO_SET_MODE` AUTO.LOITER (hold) and reports success/failure.
+
+These rules are verified by PX4 unit tests (`Px4DroneRepositoryTest`, `Px4OffboardControllerTest`,
+`Px4CommanderTest`, `Px4MissionRunnerTest`) and by domain `SafetyPolicyTest`.
+
 <!-- Add new messages/commands above this line, newest-first within their step. -->

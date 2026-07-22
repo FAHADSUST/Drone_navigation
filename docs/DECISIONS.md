@@ -121,6 +121,15 @@ Short architecture decision records. One entry per significant choice:
     progress), so the planner now checks an optional `NativeMissionRunner` capability and uses it when
     present. This is a real finding: the original abstraction covered command-level control well, but it
     did not model autonomy ownership (app-guided vs flight-stack-guided).
+  - **P08 — the domain abstraction held, but tests exposed one lifecycle bug.** Applying the shared
+    domain safety rules to PX4 (takeoff battery/satellite checks, stick altitude/distance checks,
+    explicit connection-loss handling during offboard) needed only backend-internal changes in
+    `data/px4/`: safety policy stayed shared in `domain/`, while PX4-specific rejection/abort mechanics
+    remained protocol details. Writing the offboard safety tests surfaced a real coroutine-scope leak:
+    `Px4DroneRepository` built its `repoScope` from a parent-less `SupervisorJob()`, so the 20 Hz
+    offboard setpoint-streaming loop was **not** a child of the injected scope and outlived parent
+    cancellation. Fixed by parenting the job to the injected scope (`SupervisorJob(scope…​[Job])`), so
+    structured-concurrency teardown now also stops the stream loop (`dispose()` still cancels it too).
 
 ## ADR-0008 — MAVLink library choice: mavlink-kotlin
 

@@ -13,18 +13,21 @@ import com.studio71.drone_nav.data.px4.transport.Px4TransportConfig
 import com.studio71.drone_nav.di.DisposableRepository
 import com.studio71.drone_nav.domain.DroneRepository
 import com.studio71.drone_nav.domain.FlightRules
+import com.studio71.drone_nav.domain.SafetyLimits
+import com.studio71.drone_nav.domain.SafetyPolicy
 import com.studio71.drone_nav.domain.model.CommandError
 import com.studio71.drone_nav.domain.model.CommandResult
 import com.studio71.drone_nav.domain.model.ConnectionState
 import com.studio71.drone_nav.domain.model.FlightState
+import com.studio71.drone_nav.domain.model.HomePoint
 import com.studio71.drone_nav.domain.model.Mission
 import com.studio71.drone_nav.domain.model.StickCommand
 import com.studio71.drone_nav.domain.model.Telemetry
 import com.studio71.drone_nav.mission.MissionProgress
 import com.studio71.drone_nav.mission.NativeMissionRunner
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,8 +51,10 @@ class Px4DroneRepository(
     private val assembler: Px4TelemetryAssembler = Px4TelemetryAssembler(),
 ) : DroneRepository, NativeMissionRunner, DisposableRepository {
 
-    // Own child job so dispose() cancels our collectors deterministically.
-    private val job = SupervisorJob()
+    // Own child job so dispose() cancels our collectors deterministically, while staying a *child* of
+    // the injected scope so cancelling the parent also tears down our background work (e.g. the
+    // offboard setpoint-streaming loop) instead of leaking it.
+    private val job = SupervisorJob(scope.coroutineContext[Job])
     private val repoScope = CoroutineScope(scope.coroutineContext + job)
 
     private val _telemetry = MutableStateFlow(Telemetry.EMPTY)
@@ -62,6 +67,8 @@ class Px4DroneRepository(
 
     private val tracker = Px4FlightStateTracker()
     private val commander = Px4Commander(transport, targetSystem = { transport.targetSystem.value })
+    private val safetyLimits = SafetyLimits()
+    @Volatile private var homePoint: HomePoint? = null
     private val offboard = Px4OffboardController(
         transport = transport,
         commander = commander,
@@ -84,6 +91,12 @@ class Px4DroneRepository(
             .onEach { frame ->
                 val message = frame.message
                 _telemetry.value = assembler.accept(message)
+                if (homePoint == null) {
+                    val gps = _telemetry.value.gps
+                    if (gps.latitude != 0.0 || gps.longitude != 0.0) {
+                        homePoint = HomePoint(gps.latitude, gps.longitude)
+                    }
+                }
                 when (message) {
                     is Heartbeat -> _flightState.value = tracker.onArmed(MavTelemetryDecoder.isArmed(message))
                     is ExtendedSysState -> _flightState.value = tracker.onLandedState(MavTelemetryDecoder.landedState(message))
@@ -113,6 +126,7 @@ class Px4DroneRepository(
      */
     override suspend fun takeOff(): CommandResult {
         FlightRules.takeOffViolation(_flightState.value)?.let { return it }
+        SafetyPolicy.takeOffViolation(_telemetry.value, safetyLimits)?.let { return it }
         val armed = commander.arm()
         if (!armed.isSuccess) return armed
         return commander.takeoff()
@@ -140,9 +154,13 @@ class Px4DroneRepository(
 
     /** Update the streamed velocity setpoint from a stick input. */
     override suspend fun sendStick(command: StickCommand): CommandResult {
+        if (SafetyPolicy.shouldHoverOnConnectionLoss(connection.value)) {
+            return CommandResult.failure(CommandError.NotConnected, "Connection lost; offboard released")
+        }
         if (!offboard.isEnabled) {
             return CommandResult.failure(CommandError.VirtualStickNotEnabled, "Enable offboard control first")
         }
+        SafetyPolicy.stickViolation(command, _telemetry.value, homePoint, safetyLimits)?.let { return it }
         offboard.update(command)
         return CommandResult.Success
     }

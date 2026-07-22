@@ -8,6 +8,7 @@ import com.divpundir.mavlink.definitions.common.CommandLong
 import com.divpundir.mavlink.definitions.common.MavCmd
 import com.divpundir.mavlink.definitions.common.MavMissionResult
 import com.divpundir.mavlink.definitions.common.MavMissionType
+import com.divpundir.mavlink.definitions.common.MavResult
 import com.divpundir.mavlink.definitions.common.MissionAck
 import com.divpundir.mavlink.definitions.common.MissionCurrent
 import com.divpundir.mavlink.definitions.common.MissionItemInt
@@ -180,5 +181,34 @@ class Px4MissionRunnerTest {
         }))
         runCurrent()
         assertTrue(runner.missionProgress.value.isComplete)
+    }
+
+    @Test
+    fun `abort mission switches to hold mode`() = runTest {
+        val transport = FakeTransport()
+        val commander = Px4Commander(transport, { 1u }, timeoutMs = 1_000)
+        val runner = Px4MissionRunner(transport, commander, targetSystem = { 1u }, scope = backgroundScope, timeoutMs = 1_000)
+        runCurrent()
+
+        // Seed "active" progress first.
+        transport.messagesFlow.emit(TestFrame(MissionCurrent {
+            seq = 0u
+            total = 2u
+            missionState = MavEnumValue.of(MissionState.ACTIVE)
+        }))
+        runCurrent()
+        assertTrue(runner.missionProgress.value.isActive)
+
+        val result = async { runner.abortMission() }
+        runCurrent()
+        transport.messagesFlow.emit(TestFrame(CommandAck {
+            command = MavEnumValue.of(MavCmd.DO_SET_MODE)
+            this.result = MavEnumValue.of(MavResult.ACCEPTED)
+        }))
+        runCurrent()
+
+        assertTrue(result.await().isSuccess)
+        assertFalse(runner.missionProgress.value.isActive)
+        assertTrue(transport.sent.any { it is CommandLong && it.command.entry == MavCmd.DO_SET_MODE })
     }
 }

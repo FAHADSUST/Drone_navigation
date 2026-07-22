@@ -5,6 +5,29 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step P08 — Safety and failsafe parity
+- Applied shared domain safety policy to PX4 repository: `takeOff()` now enforces
+  `SafetyPolicy.takeOffViolation` (minimum satellites + battery) before arming; `sendStick()` now
+  enforces `SafetyPolicy.stickViolation` (altitude/distance constraints) and explicitly reports
+  connection-loss as `NotConnected`.
+- Added PX4 home-point capture (first valid GPS fix) so distance-from-home stick limits can be enforced
+  consistently with other backends.
+- Kept PX4-specific failure surfacing explicit: command/mode rejections still flow through ACK-mapped
+  `CommandResult.Failure`, and mission abort remains `DO_SET_MODE` AUTO.LOITER (hold).
+- Fixed a coroutine-scope leak found while writing the offboard safety tests: `Px4DroneRepository`
+  created `repoScope` from a parent-less `SupervisorJob()`, so the offboard setpoint-streaming loop was
+  not a child of the injected scope and outlived parent cancellation (it hung `runTest` teardown).
+  The job is now parented to the injected scope; `dispose()` still cancels it explicitly.
+- Expanded tests:
+  - `Px4DroneRepositoryTest`: low battery/satellite takeoff blocks, pre-arm denial surfaced,
+    altitude-limit stick block, connection-loss during offboard.
+  - `Px4MissionRunnerTest`: abort mission switches to hold mode and clears active progress.
+- Docs updated in the same commit: `docs/MAVLINK-NOTES.md` (P08 safety/failsafe section),
+  `docs/DECISIONS.md` (P08 leak log: the discovered-and-fixed offboard scope leak), and
+  `docs/GLOSSARY.md` (already consistent).
+- **Concept introduced:** safety parity across backends — shared domain rules + PX4-specific failsafe
+  semantics without leaking MAVLink details into `domain/`.
+
 ## Step P07 — Mission upload and execution (MAVLink mission protocol)
 - Added optional capability `mission/NativeMissionRunner` and `MissionProgress` so backends with
   flight-stack-native missions can expose upload/start/abort + stack-reported progress without forcing
@@ -327,6 +350,3 @@ what changed and the drone-domain concept it introduced, if any.
 - **Concept introduced:** the mock-vs-hardware split that makes the whole app runnable without a drone.
 
 <!-- Add new steps above this line -->
-
-
-
