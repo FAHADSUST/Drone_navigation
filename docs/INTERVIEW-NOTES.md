@@ -5,13 +5,14 @@ Q&A style notes to discuss this prototype confidently in a technical interview.
 ## 1) What is the key architectural idea?
 
 **Answer:** A strict `DroneRepository` boundary. Every state stream and command goes through one
-interface in `domain/`, with two implementations:
+interface in `domain/`, with three implementations:
 
 - `MockDroneRepository` (no hardware, deterministic simulation)
 - `DjiDroneRepository` (real MSDK V5 integration)
+- `Px4DroneRepository` (real PX4 integration over MAVLink/UDP, hardware-free against PX4 SITL)
 
-This keeps the app runnable/testable without aircraft hardware and keeps `domain/` free of
-`dji.v5.*` imports.
+This keeps the app runnable/testable without aircraft hardware and keeps `domain/` free of both
+`dji.v5.*` and MAVLink imports.
 
 ## 2) Why is the mock repository so important for DJI work?
 
@@ -83,20 +84,35 @@ should prefer DJI native waypoint missions for robustness.
 - command timeout
 - connection-loss hover behavior
 
-The same policy is applied in mock, DJI, and mission execution paths.
+The same policy is applied in mock, DJI, PX4, and mission execution paths.
+
+## 11a) How does the PX4/MAVLink backend prove the abstraction?
+
+**Answer:** `Px4DroneRepository` is a *second real* flight-stack integration that shares the exact same
+`DroneRepository` interface, ViewModels, and UI as mock/DJI. Unlike DJI it needs no proprietary SDK and
+no aircraft — it speaks MAVLink over UDP and flies **PX4 SITL**, so telemetry, arm/takeoff/land,
+offboard control, and mission upload/run are all exercisable end-to-end on a laptop. PX4-specific
+mechanics stay confined to `data/px4/`: `COMMAND_ACK`-mapped results, streamed
+`SET_POSITION_TARGET_LOCAL_NED` setpoints (stream-before-mode, stop-stream-as-failsafe), the MAVLink
+mission handshake, and abort→Hold (`DO_SET_MODE` AUTO.LOITER). The one real leak this surfaced was in
+autonomy ownership (native missions), handled via the optional `NativeMissionRunner` capability rather
+than by bloating the base contract.
 
 ## 12) What are the known limitations?
 
 - No hardware validation included in this repo run for DJI flight behaviors.
+- The PX4 backend is unit-tested over a fake MAVLink transport; a live PX4 SITL end-to-end run is not
+  captured in this repo run.
 - `isRtkFixed` is currently not derived from a dedicated RTK key.
-- Mission execution is prototype-grade (not a full guidance/control stack).
-- No native DJI waypoint mission implementation yet.
+- Mission execution (app-guided path) is prototype-grade (not a full guidance/control stack).
+- No native DJI waypoint mission implementation yet (PX4 does have native missions via MAVLink).
 - No production telemetry/command persistence or analytics pipeline.
 
 ## 13) If you had two more weeks, what would you do next?
 
-1. Add DJI native waypoint mission path and compare behavior against the prototype controller.
-2. Add richer safety rules (battery-under-load model, geofence polygons, preflight checklist UI).
-3. Add integration tests around source switching and command timeout/failsafe behavior.
-4. Capture real hardware verification videos and benchmark telemetry/control latency.
+1. Capture a live PX4 SITL end-to-end run (telemetry → arm/takeoff → offboard → mission → abort).
+2. Add DJI native waypoint mission path and compare behavior against the prototype controller.
+3. Add richer safety rules (battery-under-load model, geofence polygons, preflight checklist UI).
+4. Add integration tests around source switching and command timeout/failsafe behavior.
+5. Capture real hardware verification videos and benchmark telemetry/control latency.
 

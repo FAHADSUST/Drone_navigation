@@ -5,6 +5,18 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step P09 — PX4 track documentation finalization
+- Brought the PX4/MAVLink backend into the top-level docs, closing out the PX4 track the same way
+  Step 15 closed the DJI track.
+- `README.md`: intro and status now name both flight stacks; the implementations table lists the
+  third `Px4DroneRepository` (hardware-free against PX4 SITL); added a "PX4 / MAVLink mode" quick-start
+  section, a PX4 (P00–P08) feature-status table, and links to `docs/PX4-SETUP.md` / `docs/MAVLINK-NOTES.md`.
+- `docs/INTERVIEW-NOTES.md`: the architecture answer now lists three `DroneRepository` implementations;
+  added Q11a (how the PX4 backend proves the abstraction) and refreshed limitations / next-steps.
+- Docs-only step: no production or test code changed; the full unit suite remains green from P08.
+- **Concept introduced:** none — this is a documentation/closeout pass making the two real flight-stack
+  integrations (DJI + PX4) discoverable and interview-ready.
+
 ## Step P08 — Safety and failsafe parity
 - Applied shared domain safety policy to PX4 repository: `takeOff()` now enforces
   `SafetyPolicy.takeOffViolation` (minimum satellites + battery) before arming; `sendStick()` now
