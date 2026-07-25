@@ -70,6 +70,11 @@ stick", and uploads/runs missions — all through the same UI as mock and DJI.
 Setup and a one-command SITL launcher live in `docs/PX4-SETUP.md`; the MAVLink message/command mapping
 is documented in `docs/MAVLINK-NOTES.md`.
 
+To verify the whole flight path hardware-free, `tools/mavlink-spike/` has a **headless end-to-end
+scenario** (`./gradlew run --args="scenario <host> <port>"`) that flies discover → arm → takeoff →
+offboard → mission → abort→hold → land against a live SITL and prints a PASS/FAIL transcript — see
+`docs/PX4-SETUP.md` §8.
+
 ---
 
 ## Screenshots

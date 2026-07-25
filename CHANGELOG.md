@@ -5,6 +5,26 @@ Human-readable history, one entry per build step. Newest first.
 The project follows a strict **one commit per step** workflow (see the build plan). Each entry notes
 what changed and the drone-domain concept it introduced, if any.
 
+## Step P10 — Headless PX4 SITL end-to-end scenario harness
+- Added a `scenario` mode to the standalone `tools/mavlink-spike/` JVM tool that flies a full
+  end-to-end run against a live PX4 (SITL or MAVLink-routed vehicle) and prints a timestamped PASS/FAIL
+  transcript: discover → arm → takeoff → offboard maneuver → mission upload/start → abort→hold → land.
+- The harness mirrors the app's exact MAVLink construction (`Px4Commander`, `Px4OffboardController`,
+  `Px4MissionRunner`): `COMMAND_LONG`/`COMMAND_ACK` with `onSubscription` send (race-free acks),
+  `SET_POSITION_TARGET_LOCAL_NED` offboard streaming (stream-before-mode, BODY_NED velocity+yaw-rate),
+  the `MISSION_COUNT`→`MISSION_REQUEST(_INT)`→`MISSION_ITEM_INT`→`MISSION_ACK` handshake + `MISSION_START`,
+  and abort→Hold via `DO_SET_MODE` AUTO.LOITER. It also includes a safety-land net on teardown.
+- Runnable with `./gradlew run --args="scenario <host> <port>"` (flags: `--takeoff-alt`,
+  `--offboard-secs`, `--mission-secs`, `--no-mission`); exits non-zero if any critical phase fails.
+- Verified here: the tool compiles and runs; against a closed port it prints the header and fails
+  gracefully with a clear "no socket" message and exit code 1. Producing the **green** transcript
+  requires a running PX4 SITL (WSL2 + PX4 build) — the exact procedure and expected transcript are in
+  `docs/PX4-SETUP.md` §8 and `tools/mavlink-spike/README.md`.
+- Docs updated: `docs/PX4-SETUP.md` (new §8 runbook), `tools/mavlink-spike/README.md` (scenario CLI),
+  and `README.md` (pointer). Standalone tool only — the Android app build is untouched.
+- **Concept introduced:** hardware-free *integration-level* verification — exercising the real PX4
+  command/telemetry/mission/offboard path end-to-end against SITL, complementing the unit tests.
+
 ## Step P09 — PX4 track documentation finalization
 - Brought the PX4/MAVLink backend into the top-level docs, closing out the PX4 track the same way
   Step 15 closed the DJI track.

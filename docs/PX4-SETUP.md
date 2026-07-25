@@ -252,7 +252,64 @@ just observes whichever `DroneRepository` is active.
 
 ---
 
-## 8. Troubleshooting
+## 8. Capture a live end-to-end run (headless scenario)
+
+Once SITL is up you can fly a **full end-to-end scenario over MAVLink** — no Android emulator required —
+using the scenario mode of `tools/mavlink-spike/`. It drives the same exchange the app's `data/px4/`
+backend performs and prints a timestamped PASS/FAIL transcript:
+
+```
+discover → arm → takeoff → offboard maneuver → mission upload/start → abort→hold → land
+```
+
+```bash
+# 1. Terminal A (WSL2/Linux/macOS): start SITL
+cd tools/px4 && ./run_sitl.sh            # wait for the 'pxh>' prompt + an EKF/GPS fix (~20–30 s)
+
+# 2. Terminal B: run the scenario against the SITL GCS link
+cd tools/mavlink-spike
+./gradlew run --args="scenario 127.0.0.1 14550"
+```
+
+On Windows, SITL runs in **WSL2**; run the scenario from inside WSL2 (so `127.0.0.1` reaches SITL), or
+from Windows PowerShell pointing at the WSL2 host IP / a MAVLink router:
+
+```powershell
+.\gradlew.bat run --args="scenario 127.0.0.1 14550"     # from within WSL2 shell semantics
+```
+
+Expected transcript shape (abridged) against a healthy SITL:
+
+```
+── PHASE 1  DISCOVER ───────────────────────────────────────────
+   ✓ Discovered vehicle: sysId=1
+── PHASE 3  ARM ────────────────────────────────────────────────
+   ✓ ARM — ACK ACCEPTED
+── PHASE 4  TAKEOFF → 5.0 m AGL ────────────────────────────────
+   ✓ TAKEOFF — ACK ACCEPTED
+   ✓ Reached 5.0 m AGL
+── PHASE 5  OFFBOARD (velocity setpoints) ──────────────────────
+   ✓ SET_MODE Offboard — ACK ACCEPTED
+── PHASE 6  MISSION (upload + start + progress) ────────────────
+   ✓ MISSION_ACK ACCEPTED
+   ✓ MISSION_START — ACK ACCEPTED
+── PHASE 7  ABORT → HOLD (AUTO.LOITER) ─────────────────────────
+   ✓ SET_MODE Hold — ACK ACCEPTED
+── PHASE 8  LAND ───────────────────────────────────────────────
+   ✓ LAND — ACK ACCEPTED
+   ✓ Disarmed on touchdown.
+
+ OVERALL: PASS ✅
+```
+
+Flags (`--takeoff-alt`, `--offboard-secs`, `--mission-secs`, `--no-mission`) and the exact behavior are
+documented in [`tools/mavlink-spike/README.md`](../tools/mavlink-spike/README.md). The process exits
+non-zero if any critical phase fails, so it also works as a smoke check. If `commander takeoff` (or the
+scenario's ARM/TAKEOFF) is rejected, the vehicle isn't ready to arm yet — wait for the GPS/EKF fix.
+
+---
+
+## 9. Troubleshooting
 
 | Symptom | Likely cause / fix |
 |---|---|
@@ -265,7 +322,7 @@ just observes whichever `DroneRepository` is active.
 
 ---
 
-## 9. References
+## 10. References
 
 - PX4 dev environment: <https://docs.px4.io/main/en/dev_setup/dev_env.html>
 - PX4 new-Gazebo simulation: <https://docs.px4.io/main/en/sim_gazebo_gz/>

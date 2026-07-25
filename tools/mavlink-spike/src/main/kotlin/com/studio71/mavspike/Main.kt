@@ -34,9 +34,7 @@ private val gcsHeartbeat: Heartbeat = Heartbeat {
     mavlinkVersion = 3u // MAVLink v2-capable
 }
 
-private enum class Mode { CLIENT, SERVER }
-
-private data class Config(
+private enum class Mode { CLIENT, SERVER }private data class Config(
     val mode: Mode,
     val host: String,
     val port: Int,
@@ -73,7 +71,30 @@ private data class Config(
     }
 }
 
+/** Returns the value following `--flag` in [args], or null if the flag is absent / has no value. */
+private fun flagValue(args: Array<String>, flag: String): String? {
+    val i = args.indexOf(flag)
+    return if (i >= 0) args.getOrNull(i + 1) else null
+}
+
 fun main(args: Array<String>) = runBlocking {
+    // `scenario` mode runs a full end-to-end flight (arm→takeoff→offboard→mission→abort→land)
+    // and prints a PASS/FAIL transcript. Everything else is the connectivity probe below.
+    if (args.firstOrNull()?.lowercase() == "scenario") {
+        val positional = args.filterNot { it.startsWith("--") }
+        val host = positional.getOrNull(1) ?: "127.0.0.1"
+        val port = positional.getOrNull(2)?.toIntOrNull() ?: 14550
+        val opts = Scenario.Options(
+            takeoffAltMeters = flagValue(args, "--takeoff-alt")?.toDoubleOrNull() ?: 5.0,
+            offboardSeconds = flagValue(args, "--offboard-secs")?.toLongOrNull() ?: 4,
+            runMission = !args.contains("--no-mission"),
+            missionObserveSeconds = flagValue(args, "--mission-secs")?.toLongOrNull() ?: 10,
+        )
+        val ok = Scenario(host, port, opts).run()
+        if (!ok) kotlin.system.exitProcess(1)
+        return@runBlocking
+    }
+
     val cfg = Config.parse(args)
 
     println("=".repeat(72))

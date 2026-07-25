@@ -43,6 +43,48 @@ mavlink-spike [client <host> <port> | server <port>] [--interval <ms>]
 PX4's port may differ by version — run `mavlink status` in the `pxh>` console and try `14540`
 (offboard/API link) or `server` mode. Record what works in `docs/PX4-SETUP.md`.
 
+## Scenario mode — capture a live end-to-end run
+
+Beyond the connectivity probe, the harness can fly a **full end-to-end scenario** against a live PX4
+(SITL or a MAVLink-routed vehicle) and print a timestamped PASS/FAIL transcript:
+
+```
+discover → arm → takeoff → offboard maneuver → mission upload/start → abort→hold → land
+```
+
+It mirrors the *exact* MAVLink the Android app's `data/px4/` backend sends (`Px4Commander`,
+`Px4OffboardController`, `Px4MissionRunner`) — same `COMMAND_LONG`/`COMMAND_ACK` handling, the same
+`SET_POSITION_TARGET_LOCAL_NED` offboard stream (stream-before-mode), the same mission-protocol
+handshake, and the same abort→Hold (`DO_SET_MODE` AUTO.LOITER). A green run here is strong evidence the
+app's PX4 path flies for real, **without** the Android emulator in the loop.
+
+```bash
+# from tools/mavlink-spike/ — start PX4 SITL first (see docs/PX4-SETUP.md)
+./gradlew run --args="scenario 127.0.0.1 14550"            # Linux/macOS/WSL2
+```
+
+```powershell
+# Windows PowerShell (SITL typically runs in WSL2; 127.0.0.1 works from within WSL2)
+.\gradlew.bat run --args="scenario 127.0.0.1 14550"
+```
+
+### Scenario CLI
+
+```
+mavlink-spike scenario <host> <port> [--takeoff-alt <m>] [--offboard-secs <s>]
+                                     [--mission-secs <s>] [--no-mission]
+```
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--takeoff-alt <m>` | `5.0` | Target take-off altitude (m AGL). |
+| `--offboard-secs <s>` | `4` | How long to hold the offboard climb setpoint. |
+| `--mission-secs <s>` | `10` | How long to observe `MISSION_CURRENT` after start. |
+| `--no-mission` | (off) | Skip the mission upload/start/observe phase. |
+
+The process **exits non-zero** if any critical phase fails, so it doubles as a smoke check. If it can't
+open the socket (no SITL), it says so and exits immediately.
+
 ## Connect semantics (verified during P01)
 
 - **Client mode** connects to the peer and **fails fast** if nothing is listening (loopback returns
