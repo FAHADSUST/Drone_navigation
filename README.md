@@ -149,5 +149,9 @@ transport, and the path is designed to run end-to-end against a live SITL.
 
 ## License / attribution
 
-No license is declared yet. Add one before publishing externally.
+This project is licensed under the **MIT License** — free to use, modify, and
+distribute for both **personal and commercial** purposes, provided the copyright
+notice is retained. See [`LICENSE`](LICENSE) for the full text.
+
+© 2026 FAHADSUST
 
